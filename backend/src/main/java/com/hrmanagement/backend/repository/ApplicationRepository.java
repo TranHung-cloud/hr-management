@@ -1,5 +1,6 @@
 package com.hrmanagement.backend.repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,4 +23,8 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID>,
     Optional<Application> findLockedByCandidateAndJob(@Param("candId") UUID candId, @Param("jdId") UUID jdId);
 
     Optional<Application> findByCandidate_CandIdAndJobDescription_JdId(UUID candId, UUID jdId);
+
+    Integer countByCandidate_CandId(UUID candId);
+
+    List<Application> findByCandidate_CandId(UUID candId);
 }

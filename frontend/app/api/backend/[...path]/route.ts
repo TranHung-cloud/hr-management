@@ -5,9 +5,10 @@ import { readSession, SESSION_COOKIE } from "@/lib/server/session";
 const uuid = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 function allowed(method: string, path: string) {
   if (method === "GET") {
-    return /^(dashboard|lookups|pipeline|applications|interviews|accounts|roles|departments)$/.test(path)
-      || /^admin\/(accounts|dashboard|pipeline|interviews|lookups)$/.test(path)
+    return /^(dashboard|lookups|pipeline|applications|interviews|accounts|roles|departments|degree-types)$/.test(path)
+      || /^admin\/(accounts|dashboard|pipeline|interviews|lookups|candidates)$/.test(path)
       || new RegExp(`^admin/accounts/${uuid}$`).test(path)
+      || new RegExp(`^admin/candidates/${uuid}$`).test(path)
       || new RegExp(`^interviews/${uuid}/${uuid}/${uuid}$`).test(path);
   }
 

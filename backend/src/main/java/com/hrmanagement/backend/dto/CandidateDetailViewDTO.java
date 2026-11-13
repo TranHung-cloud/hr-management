@@ -12,7 +12,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @Getter
 @Setter
-public class ApplicationDetailViewDTO {
+public class CandidateDetailViewDTO {
     private String appName;
     private String appEmail;
     private String appPhone;
@@ -20,11 +20,7 @@ public class ApplicationDetailViewDTO {
     private LocalDate appDob;
     private String appDegreeType;
     private List<String> appSkills;
-    // jd
-    private String jdTitle;
-    // interview
-    private String interviewStage;
-    private String interviewSchedule;
-    private String interviewStatus;
-    private String interviewFeedback;
+    private String candCvPath;
+    // Applications submitted by this candidate.
+    private List<JobApplyViewDTO> jobApplyList;
 }
