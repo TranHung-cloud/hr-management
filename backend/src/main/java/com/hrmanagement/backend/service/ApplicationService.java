@@ -92,8 +92,6 @@ public class ApplicationService {
                                         application.getAppCreatedAt(),
                                         application.getCandidate().getAccount().getAccName(),
                                         application.getCandidate().getAccount().getAccEmail(),
-                                        application.getJobDescription().getRecruiter().getAccName(),
-                                        application.getJobDescription().getDepartment().getDepName(),
                                         application.getJobDescription().getJdTitle(),
                                         process != null ? process.getIpScheduledAt() : null,
                                         process != null ? process.getIpStatus() : null);

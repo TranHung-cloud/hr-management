@@ -20,9 +20,6 @@ public class ApplicationViewDTO {
     // account
     private String appName;
     private String appEmail;
-    private String recruiterName;
-    // department
-    private String depName;
     // jd
     private String jdTitle;
     // interview process
