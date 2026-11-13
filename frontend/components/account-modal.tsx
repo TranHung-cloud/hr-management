@@ -186,7 +186,7 @@ export function AccountModal({
                       <AccountAvatar name={account.accName} size={56} />
                       <div className="flex-1 min-w-0">
                         <h3 className="text-base font-bold text-neutral-900 truncate">
-                          {account.accName || "Chưa cập nhật tên"}
+                          {account.accName || <span className="font-normal text-neutral-500">Chưa cập nhật tên</span>}
                         </h3>
                         <p className="text-xs text-neutral-500 truncate">{account.accEmail}</p>
                         <div className="flex items-center gap-2 mt-2">
@@ -212,7 +212,7 @@ export function AccountModal({
                           <span>Số điện thoại</span>
                         </div>
                         <div className="font-semibold text-neutral-800">
-                          {account.accPhone ? formatPhone(account.accPhone) : "Chưa cập nhật"}
+                          {account.accPhone ? formatPhone(account.accPhone) : <span className="font-normal text-neutral-500">Chưa cập nhật số điện thoại</span>}
                         </div>
                       </div>
 
@@ -224,7 +224,7 @@ export function AccountModal({
                         </div>
                         <div className="font-semibold text-neutral-800">
                           {account.accIsMale == null
-                            ? "Chưa cập nhật"
+                            ? <span className="font-normal text-neutral-500">Chưa cập nhật giới tính</span>
                             : account.accIsMale
                             ? "Nam"
                             : "Nữ"}
@@ -240,7 +240,7 @@ export function AccountModal({
                         <div className="font-semibold text-neutral-800">
                           {account.accDob
                             ? new Date(account.accDob).toLocaleDateString("vi-VN")
-                            : "Chưa cập nhật"}
+                            : <span className="font-normal text-neutral-500">Chưa cập nhật ngày sinh</span>}
                         </div>
                       </div>
 
@@ -262,7 +262,7 @@ export function AccountModal({
                           <span>Chuyên ngành</span>
                         </div>
                         <div className="font-semibold text-neutral-800 truncate">
-                          {account.candMajor || "Chưa cập nhật"}
+                          {account.candMajor || <span className="font-normal text-neutral-500">Chưa cập nhật chuyên ngành</span>}
                         </div>
                       </div>
 
@@ -273,7 +273,9 @@ export function AccountModal({
                           <span>Trình độ học vấn</span>
                         </div>
                         <div className="font-semibold text-neutral-800 truncate">
-                          {account.dtName || "Chưa cập nhật"}
+                          {account.dtName 
+                          ? account.dtName 
+                          : <span className="font-normal text-neutral-500">Chưa cập nhật trình độ học vấn</span>}
                         </div>
                       </div>
 
@@ -291,7 +293,7 @@ export function AccountModal({
                               </Badge>
                             ))
                           ) : (
-                            <span className="text-neutral-500">Chưa cập nhật kỹ năng</span>
+                            <span className="font-normal text-neutral-500">Chưa cập nhật kỹ năng</span>
                           )}
                         </div>
                       </div>
@@ -345,15 +347,6 @@ export function AccountModal({
                         <ExternalLink size={13} />
                         <span>Mở tab mới</span>
                       </a>
-                      <a
-                        href={cvUrl}
-                        download
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-[#264e43] hover:bg-[#1e3f36] rounded-md transition-colors shadow-xs"
-                        title="Tải xuống CV"
-                      >
-                        <Download size={13} />
-                        <span>Tải về</span>
-                      </a>
                     </div>
                   </div>
 
@@ -375,7 +368,7 @@ export function AccountModal({
                   <AccountAvatar name={account.accName} size={58} />
                   <div className="flex-1 min-w-0">
                     <h3 className="text-base font-bold text-neutral-900 truncate">
-                      {account.accName || "Chưa cập nhật tên"}
+                      {account.accName}
                     </h3>
                     <p className="text-xs text-neutral-500 truncate">{account.accEmail}</p>
                     <div className="flex items-center gap-2 mt-2">
@@ -401,7 +394,9 @@ export function AccountModal({
                       <span>Số điện thoại</span>
                     </div>
                     <div className="font-semibold text-neutral-800">
-                      {account.accPhone ? formatPhone(account.accPhone) : "Chưa cập nhật"}
+                      {account.accPhone ? 
+                        formatPhone(account.accPhone) 
+                        : <span className="font-normal text-neutral-500">Chưa cập nhật số điện thoại</span>}
                     </div>
                   </div>
 
@@ -413,7 +408,7 @@ export function AccountModal({
                     </div>
                     <div className="font-semibold text-neutral-800">
                       {account.accIsMale == null
-                        ? "Chưa cập nhật"
+                        ? <span className="font-normal text-neutral-500">Chưa cập nhật giới tính</span>
                         : account.accIsMale
                         ? "Nam"
                         : "Nữ"}
@@ -429,7 +424,7 @@ export function AccountModal({
                     <div className="font-semibold text-neutral-800">
                       {account.accDob
                         ? new Date(account.accDob).toLocaleDateString("vi-VN")
-                        : "Chưa cập nhật"}
+                        : <span className="font-normal text-neutral-500">Chưa cập nhật ngày sinh</span>}
                     </div>
                   </div>
 
