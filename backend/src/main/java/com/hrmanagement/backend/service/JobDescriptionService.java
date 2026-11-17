@@ -99,11 +99,16 @@ public class JobDescriptionService {
     @Transactional(readOnly = true)
     public JobLookupsDTO getLookups() {
         return new JobLookupsDTO(
-                departmentRepository.findAll().stream().map(d -> new DepartmentViewDTO(d.getDepId(), d.getDepName())).toList(),
-                accountRepository.findStaff().stream().map(a -> new Option(a.getAccId(), a.getAccName())).toList(),
-                degreeTypeRepository.findAll().stream().map(dt -> new Option(dt.getDtId(), dt.getDtName())).toList(),
-                skillRepository.findAll().stream().map(s -> new Option(s.getSkillId(), s.getSkillName())).toList(),
-                campaignRepository.findAll().stream().map(c -> new Option(c.getCpId(), c.getCpSource() + " (" + c.getCpMedium() + ")")).toList()
+                departmentRepository.findAllByOrderByDepNameAsc().stream()
+                        .map(d -> new DepartmentViewDTO(d.getDepId(), d.getDepName())).toList(),
+                accountRepository.findStaff().stream()
+                        .map(a -> new Option(a.getAccId(), a.getAccName())).toList(),
+                degreeTypeRepository.findAll().stream()
+                        .map(dt -> new Option(dt.getDtId(), dt.getDtName())).toList(),
+                skillRepository.findAllByOrderBySkillNameAsc().stream()
+                        .map(s -> new Option(s.getSkillId(), s.getSkillName())).toList(),
+                campaignRepository.findAllByOrderByCpSourceAscCpMediumAsc().stream()
+                        .map(c -> new Option(c.getCpId(), c.getCpSource() + " (" + c.getCpMedium() + ")")).toList()
         );
     }
 

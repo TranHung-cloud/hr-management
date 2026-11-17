@@ -10,15 +10,27 @@ import {
   Trash2,
   AlertCircle,
   RefreshCw,
+  Building2,
+  Wrench,
+  Megaphone,
 } from "lucide-react";
 import { useJobs, useJobLookups } from "@/hooks/use-jobs";
 import type { JobDetail, JobStatus } from "@/types/job";
 import { Badge } from "@/components/badge";
 import { Pagination } from "@/components/pagination";
 import { JobModal } from "@/components/job-modal";
+import { useRecruitment } from "@/components/recruitment/provider";
+import { useCatalogs } from "@/hooks/use-catalogs";
+import {
+  CatalogManageModal,
+  type CatalogType,
+} from "@/components/catalog-manage-modal";
 
 export default function JobsPage() {
-  const { data: lookups } = useJobLookups();
+  const { canManage } = useRecruitment();
+  const { data: lookups, reload: reloadLookups } = useJobLookups();
+  const catalogs = useCatalogs(canManage);
+  const [pageCatalogModal, setPageCatalogModal] = useState<CatalogType | null>(null);
 
   // Filters state
   const [keyword, setKeyword] = useState("");
@@ -62,6 +74,11 @@ export default function JobsPage() {
 
   const jobs = data?.content || [];
 
+  const departmentOptions = useMemo(() => {
+    if (canManage && catalogs.departments.length > 0) return catalogs.departments;
+    return lookups?.departments || [];
+  }, [canManage, catalogs.departments, lookups?.departments]);
+
   const allVisibleIds = useMemo(() => jobs.map((j) => j.jdId), [jobs]);
   const isAllSelected =
     allVisibleIds.length > 0 && allVisibleIds.every((id) => selectedIds.includes(id));
@@ -77,7 +94,7 @@ export default function JobsPage() {
     return `Đến ${toMillion(max!)} triệu`;
   };
 
-  // Status Badge Styling matching screenshot
+  // Status Badge Styling
   const getStatusBadge = (status: JobStatus) => {
     if (status === "PUBLISHED") {
       return (
@@ -154,9 +171,24 @@ export default function JobsPage() {
       await deleteJob(jdId);
       showToast(`Đã xóa tin tuyển dụng "${title}".`);
     } catch (err: unknown) {
-      showToast((err as Error).message || "Không thể xóa tin tuyển dụng (có thể đã có hồ sơ ứng tuyển).");
+      showToast(
+        (err as Error).message ||
+          "Không thể xóa tin tuyển dụng (có thể đã có hồ sơ ứng tuyển)."
+      );
     }
   };
+
+  // Dữ liệu truyền vào CatalogManageModal khi mở từ trang danh sách
+  const pageCatalogItems =
+    pageCatalogModal === "department"
+      ? catalogs.departments.map((d) => ({ id: d.depId, name: d.depName }))
+      : pageCatalogModal === "skill"
+      ? catalogs.skills.map((s) => ({ id: s.skillId, name: s.skillName }))
+      : catalogs.campaigns.map((c) => ({
+          id: c.cpId,
+          name: c.cpSource,
+          secondary: c.cpMedium,
+        }));
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-4">
@@ -177,21 +209,52 @@ export default function JobsPage() {
       <div className="rounded-2xl bg-white border border-border shadow-xs overflow-hidden">
         {/* Card Header & Filters */}
         <div className="p-6 pb-5 space-y-4">
-          <div>
-            <h1 className="text-lg font-bold text-neutral-900">
-              Tin tuyển dụng đang hoạt động
-            </h1>
-            <p className="text-xs text-neutral-500 mt-0.5">
-              Theo dõi tiến độ tuyển dụng và chỉ tiêu cho từng vị trí mở
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 className="text-lg font-bold text-neutral-900">
+                Tin tuyển dụng đang hoạt động
+              </h1>
+              <p className="text-xs text-neutral-500 mt-0.5">
+                Theo dõi tiến độ tuyển dụng và chỉ tiêu cho từng vị trí mở
+              </p>
+            </div>
+
+            {canManage && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPageCatalogModal("department")}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#dcded4] bg-[#fbf9f6] text-neutral-700 hover:border-[#264e43] hover:text-[#264e43] transition-colors"
+                >
+                  <Building2 size={13} />
+                  <span>Phòng ban</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPageCatalogModal("skill")}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#dcded4] bg-[#fbf9f6] text-neutral-700 hover:border-[#264e43] hover:text-[#264e43] transition-colors"
+                >
+                  <Wrench size={13} />
+                  <span>Kỹ năng</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPageCatalogModal("campaign")}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#dcded4] bg-[#fbf9f6] text-neutral-700 hover:border-[#264e43] hover:text-[#264e43] transition-colors"
+                >
+                  <Megaphone size={13} />
+                  <span>Chiến dịch</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Action & Filter Toolbar */}
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
             {/* Search Input */}
-            <div className="relative flex-1 max-w-xs">
+            <div className="relative flex-1 max-w-md">
               <Search
-                size={15}
+                size={16}
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400"
               />
               <input
@@ -201,39 +264,39 @@ export default function JobsPage() {
                   setKeyword(e.target.value);
                   setPage(0);
                 }}
-                placeholder="Tìm theo tên vị trí, mã tin..."
-                className="w-full pl-9! pr-3 py-2 text-xs rounded-lg border border-[#dcded4] bg-[#fffefd] placeholder:text-neutral-400 focus:border-[#264e43] outline-none"
+                placeholder="Tìm theo vị trí tuyển dụng, chuyên ngành..."
+                className="w-full !pl-9 pr-3 py-2 text-xs rounded-lg border border-[#dcded4] bg-[#fffefd] placeholder:text-neutral-400 focus:border-[#264e43] focus:ring-1 focus:ring-[#264e43] outline-none"
               />
             </div>
 
             {/* Selects & Action Buttons */}
             <div className="flex flex-wrap items-center gap-2.5">
-              {/* Status Filter */}
+              {/* Status filter */}
               <select
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value as JobStatus | "");
                   setPage(0);
                 }}
-                className="px-3 py-2 rounded-lg border border-[#dcded4] bg-white text-xs text-neutral-700 outline-none focus:border-[#264e43]"
+                className="w-[180px] px-3 py-2 rounded-lg border border-[#dcded4] bg-white text-xs text-neutral-700 outline-none focus:border-[#264e43]"
               >
                 <option value="">Trạng thái: Tất cả</option>
                 <option value="PUBLISHED">Trạng thái: Đang tuyển</option>
-                <option value="CLOSED">Trạng thái: Đã dừng</option>
                 <option value="DRAFT">Trạng thái: Bản nháp</option>
+                <option value="CLOSED">Trạng thái: Đã dừng</option>
               </select>
 
-              {/* Department Filter */}
+              {/* Department filter */}
               <select
                 value={depFilter}
                 onChange={(e) => {
                   setDepFilter(e.target.value);
                   setPage(0);
                 }}
-                className="px-3 py-2 rounded-lg border border-[#dcded4] bg-white text-xs text-neutral-700 outline-none focus:border-[#264e43]"
+                className="w-[220px] px-3 py-2 rounded-lg border border-[#dcded4] bg-white text-xs text-neutral-700 outline-none focus:border-[#264e43]"
               >
                 <option value="">Phòng ban: Tất cả</option>
-                {lookups?.departments.map((dept) => (
+                {departmentOptions.map((dept) => (
                   <option key={dept.depId} value={dept.depId}>
                     Phòng ban: {dept.depName}
                   </option>
@@ -245,22 +308,25 @@ export default function JobsPage() {
                 type="button"
                 onClick={handleCloseSelected}
                 disabled={selectedIds.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg! text-xs font-semibold! border! border-red-300! text-red-700! bg-white! hover:bg-red-50! disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 !rounded-lg !font-semibold !border !border-red-300 !text-red-600 !bg-white hover:!bg-red-50 !disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors"
               >
                 <Lock size={14} />
-                <span>
-                  Đóng đã chọn{selectedIds.length > 0 ? ` (${selectedIds.length})` : ""}
-                </span>
+                <span>Đóng đã chọn</span>
+                {selectedIds.length > 0 && (
+                  <span className="ml-0.5 px-1.5 py-0.2 bg-red-100 text-red-700 rounded-full text-[10px]">
+                    {selectedIds.length}
+                  </span>
+                )}
               </button>
 
               {/* Create Job Button */}
               <button
                 type="button"
                 onClick={handleOpenCreate}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg! text-xs font-semibold! bg-[#34594e]! hover:bg-[#28473e]! text-white! shadow-xs! transition-colors!"
+                className="inline-flex items-center gap-1.5 px-4 py-2 !rounded-lg !font-semibold !bg-primary hover:!bg-[#285b53] !text-white !shadow-xs !transition-colors"
               >
                 <UserPlus size={14} />
-                <span>+ Tạo tin tuyển dụng</span>
+                <span>+ Tạo tin mới</span>
               </button>
             </div>
           </div>
@@ -438,7 +504,7 @@ export default function JobsPage() {
           </table>
         </div>
 
-        {/* Pagination Footer */}.
+        {/* Pagination Footer */}
         <div className="px-6 py-4 border-t border-border bg-[#fffdfa]">
           <Pagination
             page={page}
@@ -456,6 +522,7 @@ export default function JobsPage() {
         mode={modalMode}
         job={selectedJob}
         lookups={lookups}
+        onRefreshLookups={reloadLookups}
         onClose={() => setModalOpen(false)}
         onSwitchToEdit={() => setModalMode("edit")}
         onSubmit={async (dto) => {
@@ -468,6 +535,74 @@ export default function JobsPage() {
           }
         }}
       />
+
+      {/* Modal quản lý Phòng ban / Kỹ năng / Chiến dịch cho HR_MANAGER */}
+      {canManage && pageCatalogModal && (
+        <CatalogManageModal
+          isOpen={!!pageCatalogModal}
+          type={pageCatalogModal}
+          items={pageCatalogItems}
+          onClose={() => setPageCatalogModal(null)}
+          onCreate={async (payload) => {
+            if (pageCatalogModal === "department") {
+              const created = await catalogs.createDepartment(payload.name);
+              reloadLookups();
+              showToast("Đã thêm phòng ban mới.");
+              return created.depId;
+            }
+            if (pageCatalogModal === "skill") {
+              const created = await catalogs.createSkill(payload.name);
+              reloadLookups();
+              showToast("Đã thêm kỹ năng mới.");
+              return created.skillId;
+            }
+            const created = await catalogs.createCampaign(
+              payload.name,
+              payload.secondary || ""
+            );
+            reloadLookups();
+            showToast("Đã thêm chiến dịch mới.");
+            return created.cpId;
+          }}
+          onUpdate={async (id, payload) => {
+            if (pageCatalogModal === "department") {
+              await catalogs.updateDepartment(id, payload.name);
+              showToast("Đã cập nhật phòng ban.");
+            } else if (pageCatalogModal === "skill") {
+              await catalogs.updateSkill(id, payload.name);
+              showToast("Đã cập nhật kỹ năng.");
+            } else {
+              await catalogs.updateCampaign(
+                id,
+                payload.name,
+                payload.secondary || ""
+              );
+              showToast("Đã cập nhật chiến dịch.");
+            }
+            reloadLookups();
+            reload();
+          }}
+          onDelete={async (id) => {
+            if (pageCatalogModal === "department") {
+              await catalogs.deleteDepartment(id);
+              showToast("Đã xóa phòng ban.");
+            } else if (pageCatalogModal === "skill") {
+              await catalogs.deleteSkill(id);
+              showToast("Đã xóa kỹ năng.");
+            } else {
+              await catalogs.deleteCampaign(id);
+              showToast("Đã xóa chiến dịch.");
+            }
+            reloadLookups();
+          }}
+          onDeletedId={(deletedId) => {
+            if (pageCatalogModal === "department" && depFilter === deletedId) {
+              setDepFilter("");
+              setPage(0);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
