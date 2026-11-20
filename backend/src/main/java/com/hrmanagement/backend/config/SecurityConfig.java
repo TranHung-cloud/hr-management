@@ -66,6 +66,8 @@ public class SecurityConfig {
                                                                 "/api/admin/lookups/**", "/api/admin/dashboard/**")
                                                 .hasAnyRole(AppRole.HR_MANAGER.name(), AppRole.RECRUITER.name(),
                                                                 AppRole.INTERVIEWER.name())
+                                                .requestMatchers("/api/admin/applications/**")
+                                                .hasAnyRole(AppRole.HR_MANAGER.name(), AppRole.RECRUITER.name())
                                                 .requestMatchers("/api/admin/**")
                                                 .hasRole(AppRole.HR_MANAGER.name())
 

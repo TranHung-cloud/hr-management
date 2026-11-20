@@ -171,7 +171,7 @@ a.nav-item:hover { background:#f0f1e9; }
 .kanban-card { background:#fffefa; border:1px solid #e0dfd2; border-radius:7px; padding:13px; cursor:grab; }
 .kanban-card.dragging { opacity:.4; }
 .kanban-card:hover { border-color:#b5c9b8; }
-.card-topline { display:flex; justify-content:space-between; align-items:center; color:#9ba08b; margin-bottom:9px; }
+.card-topline { display:flex; justify-content:flex-end; align-items:center; color:#9ba08b; margin-bottom:9px; }
 .card-id { font-size:9px; color:#969b87; }
 .card-person { display:flex; align-items:center; gap:8px; }
 .card-person .avatar { width:30px; height:30px; font-size:10px; }
@@ -381,3 +381,47 @@ button:disabled, select:disabled { opacity:.55; cursor:not-allowed; }
 .schedule-form .table-footer { padding:5px 0 16px; border-top:0; }
 .card-bottom>span:last-child { max-width:135px; text-align:right; }
 @media(max-width:720px) { .table-footer { flex-wrap:wrap; gap:12px; }.list-toolbar>select { width:100%; }.account { flex-wrap:wrap; } }
+
+.stage-editor { margin-top:18px; padding-top:16px; border-top:1px solid var(--line); }
+.stage-editor h3 { margin:0 0 12px; font-size:14px; }
+.stage-editor input[readonly] { background:var(--ground, #f4f6f3); }
+.schedule-form .modal-actions { flex-wrap:wrap; align-items:center; }
+
+.kanban-board .column-heading h2,
+.kanban-board .card-person strong { font-size:15px; line-height:1.35; }
+.kanban-board .card-person > span:not(.avatar) { min-width:0; overflow-wrap:anywhere; }
+.kanban-board .card-person .avatar,
+.kanban-board .card-person > a { flex-shrink:0; }
+.kanban-board .card-person small,
+.kanban-board .card-email,
+.kanban-board .card-schedule,
+.kanban-board .card-feedback p,
+.kanban-board .move-control select { font-size:13px; }
+.kanban-board .card-id,
+.kanban-board .card-feedback > span,
+.kanban-board .card-bottom > span,
+.kanban-board .move-control > span,
+.kanban-board .status { font-size:12px; }
+.kanban-board .card-email,
+.kanban-board .card-id,
+.kanban-board .card-person small,
+.kanban-board .card-feedback p,
+.kanban-board .card-bottom > span,
+.kanban-board .move-control > span { color:#596354; }
+.kanban-board .move-control select { min-width:0; }
+
+.modal:has(.stage-manager) .modal-head h2 { font-size:20px; }
+.stage-manager .stage-editor h3 { font-size:16px; }
+.stage-manager label,
+.stage-manager th,
+.stage-manager .text-link,
+.stage-manager .button,
+.stage-manager td small { font-size:13px; }
+.stage-manager td,
+.stage-manager .modal-actions > span { font-size:14px; }
+.stage-manager input { font-size:16px; }
+.stage-manager th,
+.stage-manager td { padding:10px 8px; }
+.stage-manager td:nth-child(2) { white-space:normal; overflow-wrap:anywhere; }
+.stage-manager th,
+.stage-manager td small { color:#596354; }

@@ -6,5 +6,9 @@ import { CandidateGate } from "@/components/careers/shared";
 export const metadata: Metadata = { title: "Hồ sơ ứng viên · RecruitHR" };
 
 export default function CandidateLayout({ children }: { children: ReactNode }) {
-  return <CareersLayout><CandidateGate>{children}</CandidateGate></CareersLayout>;
+  return (
+    <CareersLayout>
+      <CandidateGate>{children}</CandidateGate>
+    </CareersLayout>
+  );
 }

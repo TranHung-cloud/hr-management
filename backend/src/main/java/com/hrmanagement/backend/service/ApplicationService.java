@@ -37,6 +37,7 @@ public class ApplicationService {
         private final ApplicationRepository applicationRepository;
         private final InterviewProcessRepository interviewProcessRepository;
         private final AccountService accountService;
+        private final ApplicationDecisionService decisions;
         private final ApplicationEventPublisher eventPublisher;
 
         @Transactional(readOnly = true)
@@ -109,71 +110,15 @@ public class ApplicationService {
         }
 
         @Transactional
-        public void acceptApplications(List<UUID> appIds) {
-                if (appIds == null || appIds.isEmpty())
-                        return;
-                Account currentAccount = accountService.getCurrentAccount();
-                for (UUID appId : appIds) {
-                        Application application = applicationRepository.findById(appId)
-                                        .orElseThrow(() -> new IllegalArgumentException(
-                                                        "Không tìm thấy đơn ứng tuyển với id: " + appId));
-                        if (application.getAppStatus() != ApplicationStatus.SUBMITTED) {
-                                throw new IllegalStateException(
-                                                "Đơn ứng tuyển này đã được xử lý và không thể chấp nhận nữa.");
-                        }
-                        JobDescription jd = application.getJobDescription();
-                        if (jd == null || jd.getRecruiter() == null) {
-                                throw new IllegalStateException(
-                                                "Đơn ứng tuyển chưa được liên kết với tin tuyển dụng hoặc người phụ trách");
-                        }
-
-                        if (!jd.getRecruiter().getAccId().equals(currentAccount.getAccId())) {
-                                throw new AccessDeniedException(
-                                                "Bạn không có quyền duyệt đơn ứng tuyển này vì không phải là người được phân công tuyển dụng cho vị trí: "
-                                                                + jd.getJdTitle());
-                        }
-
-                        application.setAppStatus(ApplicationStatus.ACCEPTED);
-                        applicationRepository.save(application);
-                        eventPublisher.publishEvent(new ApplicationAcceptedEvent(
-                                        application.getCandidate().getAccount().getAccEmail(),
-                                        application.getCandidate().getAccount().getAccName(),
-                                        application.getJobDescription().getJdTitle()));
-                }
+        public void acceptApplications(List<UUID> appIds, boolean offerAccepted) {
+                if (appIds == null) return;
+                appIds.stream().distinct().sorted().forEach(id -> decisions.decide(id, ApplicationStatus.ACCEPTED, offerAccepted));
         }
 
         @Transactional
         public void rejectApplications(List<UUID> appIds) {
-                if (appIds == null || appIds.isEmpty())
-                        return;
-                Account currentAccount = accountService.getCurrentAccount();
-                for (UUID appId : appIds) {
-                        Application application = applicationRepository.findById(appId)
-                                        .orElseThrow(() -> new IllegalArgumentException(
-                                                        "Không tìm thấy đơn ứng tuyển với id: " + appId));
-                        if (application.getAppStatus() != ApplicationStatus.SUBMITTED) {
-                                throw new IllegalStateException(
-                                                "Đơn ứng tuyển này đã được xử lý và không thể từ chối nữa.");
-                        }
-                        JobDescription jd = application.getJobDescription();
-                        if (jd == null || jd.getRecruiter() == null) {
-                                throw new IllegalStateException(
-                                                "Đơn ứng tuyển chưa được liên kết với tin tuyển dụng hoặc người phụ trách");
-                        }
-
-                        if (!jd.getRecruiter().getAccId().equals(currentAccount.getAccId())) {
-                                throw new AccessDeniedException(
-                                                "Bạn không có quyền từ chối đơn ứng tuyển này vì không phải là người được phân công tuyển dụng cho vị trí: "
-                                                                + jd.getJdTitle());
-                        }
-
-                        application.setAppStatus(ApplicationStatus.REJECTED);
-                        applicationRepository.save(application);
-                        eventPublisher.publishEvent(new ApplicationRejectedEvent(
-                                        application.getCandidate().getAccount().getAccEmail(),
-                                        application.getCandidate().getAccount().getAccName(),
-                                        application.getJobDescription().getJdTitle()));
-                }
+                if (appIds == null) return;
+                appIds.stream().distinct().sorted().forEach(id -> decisions.decide(id, ApplicationStatus.REJECTED, false));
         }
 
         @Transactional

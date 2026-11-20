@@ -47,6 +47,11 @@ public class RecruitmentController {
         return service.schedule(from, to, interviewerId, jobId, stageId, status, query, page, size);
     }
 
+    @GetMapping("/applications/{appId}/workflow")
+    public WorkflowPreview workflow(@PathVariable UUID appId) {
+        return service.workflow(appId);
+    }
+
     @GetMapping("/interviews/{appId}/{stageId}")
     public Detail detail(@PathVariable UUID appId, @PathVariable UUID stageId) {
         return service.detail(appId, stageId);
@@ -70,6 +75,11 @@ public class RecruitmentController {
     @PutMapping("/interviews/{appId}/{stageId}/feedback")
     public InterviewView feedback(@PathVariable UUID appId, @PathVariable UUID stageId, @RequestBody @Valid Feedback request) {
         return service.feedback(appId, stageId, request);
+    }
+
+    @PostMapping("/applications/{appId}/reopen")
+    public ApplicationView reopen(@PathVariable UUID appId) {
+        return service.reopen(appId);
     }
 
     @PutMapping("/applications/{appId}/status")

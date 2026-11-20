@@ -4,21 +4,25 @@ import { readSession, SESSION_COOKIE } from "@/lib/server/session";
 
 const uuid = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 function allowed(method: string, path: string) {
+  if (path === "admin/interview-stages") return method === "GET" || method === "POST";
+  if (new RegExp(`^admin/interview-stages/${uuid}$`).test(path)) return method === "PUT" || method === "DELETE";
   if (method === "GET") {
     return /^(dashboard|lookups|pipeline|applications|interviews|accounts|roles|departments)$/.test(path)
-      || /^admin\/(accounts|dashboard|pipeline|interviews|lookups)$/.test(path)
+      || /^admin\/(accounts|applications|dashboard|pipeline|interviews|lookups)$/.test(path)
+      || new RegExp(`^admin/applications/${uuid}/(salary|workflow)$`).test(path)
       || new RegExp(`^admin/accounts/${uuid}$`).test(path)
       || new RegExp(`^admin/interviews/${uuid}/${uuid}$`).test(path);
   }
 
   if (method === "POST") {
-    return new RegExp(`^admin/applications/${uuid}/(stages|interviews)$`).test(path)
-      || /^admin\/accounts\/(create|reset_password|set-inactive|set-active)$/.test(path);
+    return new RegExp(`^admin/applications/${uuid}/(stages|interviews|reopen)$`).test(path)
+      || /^admin\/accounts\/(create|reset_password|set-inactive|set-active)$/.test(path)
+      || /^admin\/applications\/(accept|reject)$/.test(path);
   }
 
   return method === "PUT" && (
     new RegExp(`^admin/interviews/${uuid}/${uuid}/(schedule|feedback)$`).test(path)
-    || new RegExp(`^admin/applications/${uuid}/status$`).test(path)
+    || new RegExp(`^admin/applications/${uuid}/(status|salary)$`).test(path)
   );
 }
 
@@ -66,4 +70,4 @@ async function proxy(request: Request, { params }: { params: Promise<{ path: str
   }
 
 }
-export { proxy as GET, proxy as POST, proxy as PUT };
+export { proxy as GET, proxy as POST, proxy as PUT, proxy as DELETE };

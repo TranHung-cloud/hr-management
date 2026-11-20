@@ -10,4 +10,4 @@ export interface Application { applicationId: string; candidateId: string; jobId
 export interface Lookups { stages: Stage[]; methods: Option[]; interviewers: Option[]; jobs: Job[] }
 export interface PageResult<T> { content: T[]; totalElements: number; page: number; size: number }
 export interface Detail { interview: Interview; rounds: Interview[] }
-export interface Dashboard { openJobs: number; totalApplications: number; totalCandidates: number; acceptedApplications: number; interviewsToday: number; upcomingInterviews: number; stages: { stageId: string; name: string; count: number }[]; applicationsWithoutStage: number; dailyInterviews: { date: string; count: number }[] }
+export interface Dashboard { openJobs: number; totalApplications: number; totalCandidates: number; acceptedApplications: number; interviewsToday: number; upcomingInterviews: number; stages: { stageId: string | null; name: string; count: number }[]; applicationsWithoutStage: number; dailyInterviews: { date: string; count: number }[] }

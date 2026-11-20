@@ -120,7 +120,7 @@ export function AccountModal({
       setActionSuccess(
         account.accStatus === "ACTIVE"
           ? "Đã khóa tài khoản thành công."
-          : "Đã kích hoạt lại tài khoản thành công."
+          : "Đã kích hoạt lại tài khoản thành công.",
       );
     } catch (err: unknown) {
       const error = err as Error;
@@ -147,8 +147,8 @@ export function AccountModal({
               {mode === "create"
                 ? "Tạo tài khoản mới"
                 : isCandidate
-                ? "Thông tin ứng viên & Hồ sơ CV"
-                : "Chi tiết tài khoản"}
+                  ? "Thông tin ứng viên & Hồ sơ CV"
+                  : "Chi tiết tài khoản"}
             </h2>
           </div>
           <button
@@ -188,7 +188,9 @@ export function AccountModal({
                         <h3 className="text-base font-bold text-neutral-900 truncate">
                           {account.accName || "Chưa cập nhật tên"}
                         </h3>
-                        <p className="text-xs text-neutral-500 truncate">{account.accEmail}</p>
+                        <p className="text-xs text-neutral-500 truncate">
+                          {account.accEmail}
+                        </p>
                         <div className="flex items-center gap-2 mt-2">
                           <Badge
                             bgColor={isLocked ? "#fde8e8" : "#def7ec"}
@@ -212,7 +214,9 @@ export function AccountModal({
                           <span>Số điện thoại</span>
                         </div>
                         <div className="font-semibold text-neutral-800">
-                          {account.accPhone ? formatPhone(account.accPhone) : "Chưa cập nhật"}
+                          {account.accPhone
+                            ? formatPhone(account.accPhone)
+                            : "Chưa cập nhật"}
                         </div>
                       </div>
 
@@ -226,8 +230,8 @@ export function AccountModal({
                           {account.accIsMale == null
                             ? "Chưa cập nhật"
                             : account.accIsMale
-                            ? "Nam"
-                            : "Nữ"}
+                              ? "Nam"
+                              : "Nữ"}
                         </div>
                       </div>
 
@@ -239,7 +243,9 @@ export function AccountModal({
                         </div>
                         <div className="font-semibold text-neutral-800">
                           {account.accDob
-                            ? new Date(account.accDob).toLocaleDateString("vi-VN")
+                            ? new Date(account.accDob).toLocaleDateString(
+                                "vi-VN",
+                              )
                             : "Chưa cập nhật"}
                         </div>
                       </div>
@@ -286,12 +292,18 @@ export function AccountModal({
                         <div className="flex flex-wrap gap-1.5">
                           {account.skills && account.skills.length > 0 ? (
                             account.skills.map((skill, index) => (
-                              <Badge key={index} bgColor="#e0f2fe" color="#0369a1">
+                              <Badge
+                                key={index}
+                                bgColor="#e0f2fe"
+                                color="#0369a1"
+                              >
                                 {skill}
                               </Badge>
                             ))
                           ) : (
-                            <span className="text-neutral-500">Chưa cập nhật kỹ năng</span>
+                            <span className="text-neutral-500">
+                              Chưa cập nhật kỹ năng
+                            </span>
                           )}
                         </div>
                       </div>
@@ -377,7 +389,9 @@ export function AccountModal({
                     <h3 className="text-base font-bold text-neutral-900 truncate">
                       {account.accName || "Chưa cập nhật tên"}
                     </h3>
-                    <p className="text-xs text-neutral-500 truncate">{account.accEmail}</p>
+                    <p className="text-xs text-neutral-500 truncate">
+                      {account.accEmail}
+                    </p>
                     <div className="flex items-center gap-2 mt-2">
                       <Badge
                         bgColor={isLocked ? "#fde8e8" : "#def7ec"}
@@ -386,7 +400,9 @@ export function AccountModal({
                         {isLocked ? "Đã khóa" : "Hoạt động"}
                       </Badge>
                       <Badge bgColor="#fed7aa" color="#9a3412">
-                        {"roleName" in account ? account.roleName : "Quản trị viên"}
+                        {"roleName" in account
+                          ? account.roleName
+                          : "Quản trị viên"}
                       </Badge>
                     </div>
                   </div>
@@ -401,7 +417,9 @@ export function AccountModal({
                       <span>Số điện thoại</span>
                     </div>
                     <div className="font-semibold text-neutral-800">
-                      {account.accPhone ? formatPhone(account.accPhone) : "Chưa cập nhật"}
+                      {account.accPhone
+                        ? formatPhone(account.accPhone)
+                        : "Chưa cập nhật"}
                     </div>
                   </div>
 
@@ -415,8 +433,8 @@ export function AccountModal({
                       {account.accIsMale == null
                         ? "Chưa cập nhật"
                         : account.accIsMale
-                        ? "Nam"
-                        : "Nữ"}
+                          ? "Nam"
+                          : "Nữ"}
                     </div>
                   </div>
 
@@ -497,7 +515,8 @@ export function AccountModal({
                   />
                 </div>
                 <p className="text-[11px] text-neutral-500 mt-1">
-                  Mật khẩu khởi tạo ngẫu nhiên sẽ được gửi tự động tới email này.
+                  Mật khẩu khởi tạo ngẫu nhiên sẽ được gửi tự động tới email
+                  này.
                 </p>
               </div>
 

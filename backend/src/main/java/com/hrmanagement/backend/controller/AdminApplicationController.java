@@ -37,10 +37,14 @@ public class AdminApplicationController {
         return ResponseEntity.ok(applicationService.getApplicationsPage(depId, ipStatus, keyword, pageable));
     }
 
+    public record AcceptApplications(
+            @jakarta.validation.constraints.NotEmpty List<@jakarta.validation.constraints.NotNull UUID> applicationIds,
+            @jakarta.validation.constraints.AssertTrue boolean offerAccepted) {}
+
     @PostMapping("/accept")
     public ResponseEntity<Void> acceptApplications(
-            @RequestBody List<UUID> applicationIds) {
-        applicationService.acceptApplications(applicationIds);
+            @RequestBody @jakarta.validation.Valid AcceptApplications input) {
+        applicationService.acceptApplications(input.applicationIds(), input.offerAccepted());
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
