@@ -70,18 +70,23 @@ export function useJobs(filters: JobFilterParams) {
     [reload]
   );
 
-  const closeJobs = useCallback(
-    async (ids: string[]) => {
-      if (!ids.length) return;
-      await api<void>("admin/jobs/close", {
-        method: "POST",
-        body: JSON.stringify(ids),
-      });
-      clearSelection();
-      reload();
-    },
-    [clearSelection, reload]
-  );
+  const closeJobs = async (ids: string[]) => {
+    if (!ids.length) return;
+
+    const res = await fetch("/api/backend/admin/jobs/close", {
+      method: "POST", // Phải là POST (khớp @PostMapping("/close"))
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(ids), // Gửi mảng ["uuid-1", ...], KHÔNG bọc trong { ids }
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => null);
+      throw new Error(errData?.message || "Chuyển trạng thái tin tuyển dụng thất bại.");
+    }
+
+    setSelectedIds([]);
+    await reload();
+  };
 
   const deleteJob = useCallback(
     async (id: string) => {

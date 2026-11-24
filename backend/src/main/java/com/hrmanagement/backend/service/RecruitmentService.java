@@ -17,7 +17,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import com.hrmanagement.backend.repository.InterviewStageRepository;
 
 import java.time.*;
 import java.util.*;
@@ -66,6 +65,18 @@ public class RecruitmentService {
     public PageResult<ApplicationView> pipeline(String query, UUID jobId, ApplicationStatus status, UUID stageId,
             int page, int size) {
         Specification<Application> spec = (root, q, cb) -> cb.conjunction();
+        CustomUserDetails user = currentUser();
+        if (user != null && user.getAppRole() == AppRole.INTERVIEWER) {
+            UUID accId = user.getAccId();
+            spec = spec.and((r, q, cb) -> {
+                var assigned = q.subquery(Integer.class);
+                var ip = assigned.from(InterviewProcess.class);
+                assigned.select(cb.literal(1)).where(
+                        cb.equal(ip.get("application"), r),
+                        cb.equal(ip.get("interviewer").get("accId"), accId));
+                return cb.exists(assigned);
+            });
+        }
         if (jobId != null)
             spec = spec.and((r, q, cb) -> cb.equal(r.get("jobDescription").get("jdId"), jobId));
         if (status != null)
@@ -108,13 +119,19 @@ public class RecruitmentService {
             UUID stageId, InterviewProcessStatus status, String query, int page, int size) {
         if (from != null && to != null && to.isBefore(from))
             throw bad("Ngày kết thúc phải từ ngày bắt đầu trở đi.");
+
+        CustomUserDetails user = currentUser();
+        UUID effectiveInterviewerId = (user != null && user.getAppRole() == AppRole.INTERVIEWER)
+                ? user.getAccId()
+                : interviewerId;
+
         Specification<InterviewProcess> spec = (r, q, cb) -> cb.conjunction();
         if (from != null)
             spec = spec.and((r, q, cb) -> cb.greaterThanOrEqualTo(r.get("ipScheduledAt"), from.atStartOfDay()));
         if (to != null)
             spec = spec.and((r, q, cb) -> cb.lessThan(r.get("ipScheduledAt"), to.plusDays(1).atStartOfDay()));
-        if (interviewerId != null)
-            spec = spec.and((r, q, cb) -> cb.equal(r.get("interviewer").get("accId"), interviewerId));
+        if (effectiveInterviewerId != null)
+            spec = spec.and((r, q, cb) -> cb.equal(r.get("interviewer").get("accId"), effectiveInterviewerId));
         if (jobId != null)
             spec = spec.and((r, q, cb) -> cb.equal(r.get("application").get("jobDescription").get("jdId"), jobId));
         if (stageId != null)
@@ -139,9 +156,20 @@ public class RecruitmentService {
 
     public Detail detail(UUID candidateId, UUID jobId, UUID stageId) {
         Application a = lockedApplication(candidateId, jobId);
-        return new Detail(
-                mapper.interview(find(a.getAppId(), stageId)),
-                interviews.findRounds(a.getAppId()).stream().map(mapper::interview).toList());
+        InterviewProcess current = find(a.getAppId(), stageId);
+        CustomUserDetails user = currentUser();
+        boolean isInterviewerOnly = user != null && user.getAppRole() == AppRole.INTERVIEWER;
+        if (isInterviewerOnly
+                && (current.getInterviewer() == null || !current.getInterviewer().getAccId().equals(user.getAccId()))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Bạn chỉ được xem buổi phỏng vấn được phân công.");
+        }
+        var rounds = interviews.findRounds(a.getAppId()).stream()
+                .filter(r -> !isInterviewerOnly
+                        || (r.getInterviewer() != null && r.getInterviewer().getAccId().equals(user.getAccId())))
+                .map(mapper::interview)
+                .toList();
+        return new Detail(mapper.interview(current), rounds);
     }
 
     @Transactional
@@ -194,6 +222,17 @@ public class RecruitmentService {
             throw conflict("Hồ sơ đã có quyết định cuối cùng.");
         }
         InterviewProcess ip = find(a.getAppId(), stageId);
+        CustomUserDetails principal = currentUser();
+        if (principal != null && principal.getAppRole() == AppRole.INTERVIEWER) {
+            if (ip.getInterviewer() == null || !ip.getInterviewer().getAccId().equals(principal.getAccId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "Bạn chỉ được chỉnh lịch buổi phỏng vấn được phân công.");
+            }
+            if (!request.interviewerId().equals(principal.getAccId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "Người phỏng vấn không thể chuyển giao buổi phỏng vấn cho người khác.");
+            }
+        }
         if (ip.getIpStatus() == InterviewProcessStatus.COMPLETED
                 || ip.getIpStatus() == InterviewProcessStatus.REJECTED) {
             throw conflict("Buổi phỏng vấn đã có kết quả.");
@@ -230,16 +269,21 @@ public class RecruitmentService {
         InterviewProcess ip = find(a.getAppId(), stageId);
         if (ip.getIpScheduledAt() == null)
             throw conflict("Cần lên lịch trước khi ghi nhận kết quả.");
-        var auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof CustomUserDetails principal
-                && principal.getAppRole() != AppRole.HR_MANAGER
+        CustomUserDetails principal = currentUser();
+        if (principal != null && principal.getAppRole() != AppRole.HR_MANAGER
                 && (ip.getInterviewer() == null || !ip.getInterviewer().getAccId().equals(principal.getAccId()))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Bạn chỉ được đánh giá buổi phỏng vấn được phân công.");
         }
         ip.setIpStatus(request.status());
         ip.setIpFeedback(request.feedback().trim());
-        return mapper.interview(interviews.saveAndFlush(ip));
+        InterviewProcess saved = interviews.saveAndFlush(ip);
+
+        if (request.status() == InterviewProcessStatus.COMPLETED && a.getAppStatus() == ApplicationStatus.SUBMITTED) {
+            advanceToNextStage(a, ip.getInterviewStage());
+        }
+
+        return mapper.interview(saved);
     }
 
     @Transactional
@@ -288,6 +332,44 @@ public class RecruitmentService {
                 stageCounts,
                 applications.count() - latest.size(),
                 days);
+    }
+
+    private void advanceToNextStage(Application a, InterviewStage currentStage) {
+        Integer currentOrder = currentStage.getIsOrder();
+        if (currentOrder == null) {
+            return;
+        }
+        Optional<InterviewStage> nextStageOpt = stages
+                .findFirstByIsOrderGreaterThanOrderByIsOrderAscIsIdAsc(currentOrder);
+        if (nextStageOpt.isEmpty()) {
+            return;
+        }
+        InterviewStage nextStage = nextStageOpt.get();
+        var existingRounds = interviews.findRounds(a.getAppId());
+        boolean alreadyExists = existingRounds.stream()
+                .anyMatch(r -> r.getInterviewStage().getIsId().equals(nextStage.getIsId()));
+        if (alreadyExists) {
+            return;
+        }
+
+        InterviewMethod defaultMethod = methods.findAll().stream().findFirst()
+                .orElseThrow(() -> missing("Hình thức phỏng vấn"));
+
+        InterviewProcess nextIp = new InterviewProcess();
+        nextIp.setIpId(new InterviewProcessId(a.getAppId(), nextStage.getIsId()));
+        nextIp.setApplication(a);
+        nextIp.setInterviewStage(nextStage);
+        nextIp.setInterviewMethod(defaultMethod);
+        nextIp.setIpStatus(InterviewProcessStatus.UNSCHEDULED);
+        interviews.saveAndFlush(nextIp);
+    }
+
+    private CustomUserDetails currentUser() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof CustomUserDetails principal) {
+            return principal;
+        }
+        return null;
     }
 
     private Map<UUID, InterviewProcess> latest(List<InterviewProcess> rows) {

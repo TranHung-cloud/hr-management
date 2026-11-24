@@ -132,13 +132,30 @@ public class JobDescriptionService {
     @PreAuthorize("hasAnyRole('HR_MANAGER', 'RECRUITER')")
     @Transactional
     public void closeJobs(List<UUID> jdIds) {
-        if (jdIds == null || jdIds.isEmpty()) return;
-        for (UUID id : jdIds) {
-            JobDescription jd = jobRepository.findById(id)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng: " + id));
-            jd.setJdStatus(JobStatus.CLOSED);
-            jobRepository.save(jd);
+        if (jdIds == null || jdIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn ít nhất một tin tuyển dụng.");
         }
+
+        List<UUID> distinctIds = jdIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        if (distinctIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Danh sách tin tuyển dụng không hợp lệ.");
+        }
+
+        List<JobDescription> jobs = jobRepository.findAllById(distinctIds);
+        if (jobs.size() != distinctIds.size()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Một hoặc nhiều tin tuyển dụng không tồn tại.");
+        }
+
+        for (JobDescription jd : jobs) {
+            if (jd.getJdStatus() != JobStatus.CLOSED) {
+                jd.setJdStatus(JobStatus.CLOSED);
+            }
+        }
+        jobRepository.saveAll(jobs);
     }
 
     @PreAuthorize("hasAnyRole('HR_MANAGER', 'RECRUITER')")

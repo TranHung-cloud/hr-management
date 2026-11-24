@@ -9,19 +9,19 @@ function allowed(method: string, path: string) {
       || /^admin\/(accounts|dashboard|pipeline|interviews|lookups|jobs|departments|skills|campaigns)$/.test(path)
       || /^admin\/jobs\/lookups$/.test(path)
       || new RegExp(`^admin/(accounts|jobs)/${uuid}$`).test(path)
-      || new RegExp(`^interviews/${uuid}/${uuid}/${uuid}$`).test(path);
+      || new RegExp(`^(admin/)?interviews/${uuid}/${uuid}/${uuid}$`).test(path);
   }
 
   if (method === "POST") {
-    return new RegExp(`^applications/${uuid}/${uuid}/(stages|interviews)$`).test(path)
+    return new RegExp(`^(admin/)?applications/${uuid}/${uuid}/(stages|interviews)$`).test(path)
       || /^admin\/accounts\/(create|reset_password|set-inactive|set-active)$/.test(path)
       || /^admin\/jobs\/(create|close)$/.test(path)
       || /^admin\/(departments|skills|campaigns)$/.test(path);
   }
 
   if (method === "PUT") {
-    return new RegExp(`^interviews/${uuid}/${uuid}/${uuid}/(schedule|feedback)$`).test(path)
-      || new RegExp(`^applications/${uuid}/${uuid}/status$`).test(path)
+    return new RegExp(`^(admin/)?interviews/${uuid}/${uuid}/${uuid}/(schedule|feedback)$`).test(path)
+      || new RegExp(`^(admin/)?applications/${uuid}/${uuid}/status$`).test(path)
       || new RegExp(`^admin/(jobs|departments|skills|campaigns)/${uuid}$`).test(path);
   }
 
@@ -69,4 +69,3 @@ async function proxy(request: Request, { params }: { params: Promise<{ path: str
   }
 }
 export { proxy as GET, proxy as POST, proxy as PUT, proxy as DELETE };
-
