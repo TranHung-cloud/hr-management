@@ -5,7 +5,7 @@ import { readSession, SESSION_COOKIE } from "@/lib/server/session";
 const uuid = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 function allowed(method: string, path: string) {
   if (method === "GET") {
-    return /^(dashboard|lookups|pipeline|applications|interviews|accounts|roles|departments|degree-types)$/.test(path)
+    return /^(dashboard|lookups|pipeline|applications|interviews|accounts|accounts\/skills|roles|departments|degree-types)$/.test(path)
       || /^admin\/(accounts|dashboard|pipeline|interviews|lookups|candidates)$/.test(path)
       || new RegExp(`^admin/accounts/${uuid}$`).test(path)
       || new RegExp(`^admin/candidates/${uuid}$`).test(path)
@@ -18,7 +18,10 @@ function allowed(method: string, path: string) {
   }
 
   return method === "PUT" && (
-    new RegExp(`^interviews/${uuid}/${uuid}/${uuid}/(schedule|feedback)$`).test(path)
+    path === "accounts/update"
+    || path === "accounts/update-candidate"
+    || path === "accounts/change-password"
+    || new RegExp(`^interviews/${uuid}/${uuid}/${uuid}/(schedule|feedback)$`).test(path)
     || new RegExp(`^applications/${uuid}/${uuid}/status$`).test(path)
   );
 }
@@ -29,8 +32,10 @@ async function proxy(request: Request, { params }: { params: Promise<{ path: str
   if (!session) return problem(401, "Phiên đăng nhập đã hết hạn.");
   const path = (await params).path.join("/");
   if (!allowed(request.method, path)) return problem(404, "API không tồn tại.");
-  const body = request.method === "GET" ? undefined : await request.text();
-  if (body && Buffer.byteLength(body) > 16384) return problem(413, "Yêu cầu quá lớn.");
+  const multipart = request.headers.get("content-type")?.startsWith("multipart/form-data") || false;
+  const body = request.method === "GET" ? undefined : multipart ? await request.arrayBuffer() : await request.text();
+  const bodySize = typeof body === "string" ? Buffer.byteLength(body) : body instanceof ArrayBuffer ? body.byteLength : 0;
+  if (bodySize > 16 * 1024 * 1024) return problem(413, "Yêu cầu quá lớn.");
   try {
     const url = backendUrl(path);
     url.search = new URL(request.url).search;
@@ -39,7 +44,7 @@ async function proxy(request: Request, { params }: { params: Promise<{ path: str
       method: request.method,
       headers: {
         Authorization: session.authorization,
-        "Content-Type": "application/json",
+        "Content-Type": multipart ? request.headers.get("content-type")! : "application/json",
       },
       body,
       cache: "no-store",

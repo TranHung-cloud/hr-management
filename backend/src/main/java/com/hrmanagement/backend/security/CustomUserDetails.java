@@ -22,6 +22,7 @@ public class CustomUserDetails implements UserDetails {
     private final String accPassword;
     private final String accName;
     private final AppRole appRole;
+    private final String roleName;
     private final Collection<? extends GrantedAuthority> authorities;
 
     public static CustomUserDetails build(Account account) {
@@ -35,8 +36,8 @@ public class CustomUserDetails implements UserDetails {
                 account.getAccPassword(),
                 account.getAccName(),
                 appRole,
-                authorities
-        );
+                roleName,
+                authorities);
     }
 
     @Override

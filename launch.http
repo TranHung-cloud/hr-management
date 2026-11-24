@@ -10,4 +10,18 @@
 
 # GET http://localhost:8080/api/admin/applications/4826840b-8098-4d1e-b841-88bfd8754c57
 
-GET http://localhost:8080/api/accounts/me
+# GET http://localhost:8080/api/accounts/me
+
+### Login
+# @name login
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "lan.nguyen@congty.vn",
+    "password": "123456789"
+}
+
+### Departments
+GET http://localhost:8080/api/departments
+Authorization: Bearer {{login.response.body.token}}

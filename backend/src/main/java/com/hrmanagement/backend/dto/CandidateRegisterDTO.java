@@ -3,6 +3,9 @@ package com.hrmanagement.backend.dto;
 import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
+
+import org.springframework.web.multipart.MultipartFile;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -33,8 +36,8 @@ public class CandidateRegisterDTO {
     @NotNull(message = "Số năm kinh nghiệm là bắt buộc")
     private Integer candExpYear;
 
-    @NotBlank(message = "CV là bắt buộc")
-    private String candCvPath;
+    @NotNull(message = "CV là bắt buộc")
+    private MultipartFile candCv;
 
     // Thông tin bổ sung (tùy chọn)
     private String candMajor;

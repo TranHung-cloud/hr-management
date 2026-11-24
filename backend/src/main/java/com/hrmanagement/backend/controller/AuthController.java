@@ -24,24 +24,28 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider jwtTokenProvider;
 
-    public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
-    public record Identity(UUID accountId, String username, String displayName, Set<String> roles) {}
-    public record AuthResponse(String token, Identity user) {}
+    public record LoginRequest(@NotBlank String email, @NotBlank String password) {
+    }
+
+    public record Identity(UUID accountId, String username, String displayName, String roleName, Set<String> roles) {
+    }
+
+    public record AuthResponse(String token, Identity user) {
+    }
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
         try {
             Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.email().trim(), request.password())
-            );
+                    new UsernamePasswordAuthenticationToken(request.email().trim(), request.password()));
             String token = jwtTokenProvider.generateToken(authentication);
             CustomUserDetails principal = (CustomUserDetails) authentication.getPrincipal();
             Identity identity = new Identity(
                     principal.getAccId(),
                     principal.getUsername(),
                     principal.getAccName(),
-                    Set.of(principal.getAppRole().name())
-            );
+                    principal.getRoleName(),
+                    Set.of(principal.getAppRole().name()));
             return ResponseEntity.ok(new AuthResponse(token, identity));
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu không chính xác.");
@@ -57,7 +61,7 @@ public class AuthController {
                 user.getAccId(),
                 user.getUsername(),
                 user.getAccName(),
-                Set.of(user.getAppRole().name())
-        ));
+                user.getRoleName(),
+                Set.of(user.getAppRole().name())));
     }
 }

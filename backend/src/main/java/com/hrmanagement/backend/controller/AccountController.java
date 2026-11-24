@@ -2,6 +2,7 @@ package com.hrmanagement.backend.controller;
 
 import com.hrmanagement.backend.dto.AdminAccountUpdateDTO;
 import com.hrmanagement.backend.dto.CandidateAccountUpdateDTO;
+import com.hrmanagement.backend.dto.ChangePassworDTO;
 import com.hrmanagement.backend.entity.Account;
 import com.hrmanagement.backend.security.AppRole;
 import com.hrmanagement.backend.service.AccountService;
@@ -13,10 +14,12 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ModelAttribute;
 
 @RestController
 @RequestMapping("/api/accounts")
@@ -29,6 +32,11 @@ public class AccountController {
     public ResponseEntity<Object> getCurrentAccountDetails() {
         return ResponseEntity.ok(
                 accountService.getCurrentAccountDetails());
+    }
+
+    @GetMapping("/skills")
+    public ResponseEntity<Object> getSkills() {
+        return ResponseEntity.ok(accountService.getSkills());
     }
 
     @PutMapping("/update")
@@ -52,4 +60,15 @@ public class AccountController {
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
+    @PutMapping(value = "/update-candidate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Void> updateCandidateAccount(@ModelAttribute CandidateAccountUpdateDTO data) {
+        accountService.updateCandidateAccount(data);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/change-password")
+    public ResponseEntity<Void> putMethodName(@RequestBody ChangePassworDTO changePasswordDTO) {
+        accountService.changePassword(changePasswordDTO.getOldPassword(), changePasswordDTO.getNewPassword());
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    }
 }
