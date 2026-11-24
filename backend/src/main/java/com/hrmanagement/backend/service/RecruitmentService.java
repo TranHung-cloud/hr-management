@@ -15,6 +15,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import com.hrmanagement.backend.repository.InterviewStageRepository;
@@ -33,12 +34,13 @@ public class RecruitmentService {
     private final CandidateRepository candidates;
     private final JobDescriptionRepository jobs;
     private final RecruitmentMapper mapper;
+    private final ApplicationDecisionService decisions;
     private final Clock clock;
     private final long duration;
 
     public RecruitmentService(ApplicationRepository applications, InterviewProcessRepository interviews,
             InterviewStageRepository stages, InterviewMethodRepository methods, AccountRepository accounts,
-            CandidateRepository candidates, JobDescriptionRepository jobs, RecruitmentMapper mapper, Clock clock,
+            CandidateRepository candidates, JobDescriptionRepository jobs, RecruitmentMapper mapper, ApplicationDecisionService decisions, Clock clock,
             @Value("${app.interview-duration-minutes:60}") long duration) {
         if (duration <= 0)
             throw new IllegalArgumentException("Interview duration must be positive");
@@ -50,13 +52,14 @@ public class RecruitmentService {
         this.candidates = candidates;
         this.jobs = jobs;
         this.mapper = mapper;
+        this.decisions = decisions;
         this.clock = clock;
         this.duration = duration;
     }
 
     public Lookups lookups() {
         return new Lookups(
-                stages.findAllByOrderByIsOrderAscIsIdAsc().stream().map(mapper::stage).toList(),
+                stages.findAllByOrderByIsOrderAscIsIdAsc().stream().filter(s -> !LegacyOutcomeStages.isOutcome(s)).map(mapper::stage).toList(),
                 methods.findAll(Sort.by("imName", "imId")).stream().map(m -> new Option(m.getImId(), m.getImName()))
                         .toList(),
                 accounts.findStaff().stream().map(mapper::account).toList(),
@@ -82,6 +85,8 @@ public class RecruitmentService {
                         cb.like(cb.lower(account.get("accEmail")), term, '!'),
                         cb.like(cb.lower(jd.get("jdTitle")), term, '!'));
             });
+        var operationalStageIds = stages.findAllByOrderByIsOrderAscIsIdAsc().stream()
+                .filter(s -> !LegacyOutcomeStages.isOutcome(s)).map(InterviewStage::getIsId).toList();
         if (stageId != null)
             spec = spec.and((r, q, cb) -> {
                 var matching = q.subquery(Integer.class);
@@ -90,6 +95,7 @@ public class RecruitmentService {
                 var other = later.from(InterviewProcess.class);
                 later.select(cb.literal(1)).where(
                         cb.equal(other.get("application"), r),
+                        other.get("interviewStage").get("isId").in(operationalStageIds),
                         cb.greaterThan(other.get("interviewStage").get("isOrder"),
                                 ip.get("interviewStage").get("isOrder")));
                 matching.select(cb.literal(1)).where(
@@ -109,6 +115,8 @@ public class RecruitmentService {
         if (from != null && to != null && to.isBefore(from))
             throw bad("Ngày kết thúc phải từ ngày bắt đầu trở đi.");
         Specification<InterviewProcess> spec = (r, q, cb) -> cb.conjunction();
+        if (status == InterviewProcessStatus.SCHEDULED || status == InterviewProcessStatus.UNSCHEDULED)
+            spec = spec.and((r, q, cb) -> cb.equal(r.get("application").get("appStatus"), ApplicationStatus.SUBMITTED));
         if (from != null)
             spec = spec.and((r, q, cb) -> cb.greaterThanOrEqualTo(r.get("ipScheduledAt"), from.atStartOfDay()));
         if (to != null)
@@ -117,8 +125,11 @@ public class RecruitmentService {
             spec = spec.and((r, q, cb) -> cb.equal(r.get("interviewer").get("accId"), interviewerId));
         if (jobId != null)
             spec = spec.and((r, q, cb) -> cb.equal(r.get("application").get("jobDescription").get("jdId"), jobId));
+        var operationalStageIds = stages.findAllByOrderByIsOrderAscIsIdAsc().stream()
+                .filter(s -> !LegacyOutcomeStages.isOutcome(s)).map(InterviewStage::getIsId).toList();
         if (stageId != null)
             spec = spec.and((r, q, cb) -> cb.equal(r.get("interviewStage").get("isId"), stageId));
+        spec = spec.and((r, q, cb) -> r.get("interviewStage").get("isId").in(operationalStageIds));
         if (status != null)
             spec = spec.and((r, q, cb) -> cb.equal(r.get("ipStatus"), status));
         if (query != null && !query.isBlank())
@@ -137,23 +148,38 @@ public class RecruitmentService {
         return new PageResult<>(result.stream().map(mapper::interview).toList(), result.getTotalElements(), page, size);
     }
 
-    public Detail detail(UUID candidateId, UUID jobId, UUID stageId) {
-        Application a = lockedApplication(candidateId, jobId);
+    @PreAuthorize("hasAnyRole('HR_MANAGER', 'RECRUITER')")
+    public WorkflowPreview workflow(UUID appId) {
+        Application app = applications.findById(appId).orElseThrow(() -> missing("Hồ sơ ứng tuyển"));
+        decisions.requireManagementAccess(app);
+        return new WorkflowPreview(app.getAppStatus(),
+                interviews.findRounds(appId).stream().filter(i -> !LegacyOutcomeStages.isOutcome(i.getInterviewStage()))
+                        .map(mapper::interview).toList(),
+                stages.findAllByOrderByIsOrderAscIsIdAsc().stream().filter(s -> !LegacyOutcomeStages.isOutcome(s))
+                        .map(mapper::stage).toList());
+    }
+
+    public Detail detail(UUID appId, UUID stageId) {
+        Application a = applications.findById(appId).orElseThrow(() -> missing("Hồ sơ ứng tuyển"));
         return new Detail(
                 mapper.interview(find(a.getAppId(), stageId)),
                 interviews.findRounds(a.getAppId()).stream().map(mapper::interview).toList());
     }
 
     @Transactional
-    public InterviewView move(UUID candidateId, UUID jobId, MoveStage request) {
-        Application a = lockedApplication(candidateId, jobId);
+    @PreAuthorize("hasAnyRole('HR_MANAGER', 'RECRUITER')")
+    public InterviewView move(UUID appId, MoveStage request) {
+        Application a = lockedApplication(appId);
+        decisions.requireManagementAccess(a);
         if (a.getAppStatus() == ApplicationStatus.ACCEPTED || a.getAppStatus() == ApplicationStatus.REJECTED) {
             throw conflict("Hồ sơ đã có quyết định cuối cùng.");
         }
-        InterviewStage stage = stages.findById(request.stageId()).orElseThrow(() -> missing("Vòng phỏng vấn"));
+        InterviewStage stage = stages.findLockedById(request.stageId()).orElseThrow(() -> missing("Vòng phỏng vấn"));
+        if (LegacyOutcomeStages.isOutcome(stage))
+            throw conflict("Đây là kết quả tuyển dụng, không phải vòng phỏng vấn.");
         if (stage.getIsOrder() == null)
             throw conflict("Vòng phỏng vấn chưa có thứ tự.");
-        var rounds = interviews.findRounds(a.getAppId());
+        var rounds = interviews.findRounds(a.getAppId()).stream().filter(i -> !LegacyOutcomeStages.isOutcome(i.getInterviewStage())).toList();
         if (rounds.stream().anyMatch(i -> i.getInterviewStage().getIsOrder() == null)) {
             throw conflict("Quy trình chứa vòng chưa có thứ tự.");
         }
@@ -181,19 +207,24 @@ public class RecruitmentService {
     }
 
     @Transactional
-    public InterviewView createSchedule(UUID candidateId, UUID jobId, CreateSchedule request) {
-        move(candidateId, jobId, new MoveStage(request.stageId()));
-        return reschedule(candidateId, jobId, request.stageId(),
+    @PreAuthorize("hasAnyRole('HR_MANAGER', 'RECRUITER')")
+    public InterviewView createSchedule(UUID appId, CreateSchedule request) {
+        move(appId, new MoveStage(request.stageId()));
+        return reschedule(appId, request.stageId(),
                 new Schedule(request.scheduledAt(), request.interviewerId(), request.methodId()));
     }
 
     @Transactional
-    public InterviewView reschedule(UUID candidateId, UUID jobId, UUID stageId, Schedule request) {
-        Application a = lockedApplication(candidateId, jobId);
+    @PreAuthorize("hasAnyRole('HR_MANAGER', 'RECRUITER')")
+    public InterviewView reschedule(UUID appId, UUID stageId, Schedule request) {
+        Application a = lockedApplication(appId);
+        decisions.requireManagementAccess(a);
         if (a.getAppStatus() == ApplicationStatus.ACCEPTED || a.getAppStatus() == ApplicationStatus.REJECTED) {
             throw conflict("Hồ sơ đã có quyết định cuối cùng.");
         }
         InterviewProcess ip = find(a.getAppId(), stageId);
+        if (LegacyOutcomeStages.isOutcome(ip.getInterviewStage()))
+            throw conflict("Bản ghi kết quả cũ chỉ dùng để xem lịch sử.");
         if (ip.getIpStatus() == InterviewProcessStatus.COMPLETED
                 || ip.getIpStatus() == InterviewProcessStatus.REJECTED) {
             throw conflict("Buổi phỏng vấn đã có kết quả.");
@@ -201,6 +232,8 @@ public class RecruitmentService {
         if (!request.scheduledAt().isAfter(LocalDateTime.now(clock))) {
             throw bad("Lịch hẹn phải ở tương lai.");
         }
+        // Serialize schedules across this candidate's applications before checking either participant.
+        candidates.findLockedById(a.getCandidate().getCandId()).orElseThrow(() -> missing("Ứng viên"));
         Account interviewer = accounts.findLockedById(request.interviewerId())
                 .orElseThrow(() -> missing("Người phỏng vấn"));
         if (candidates.existsByAccount_AccId(interviewer.getAccId())) {
@@ -213,6 +246,11 @@ public class RecruitmentService {
                 .stream().anyMatch(i -> !i.getIpId().equals(ip.getIpId()));
         if (overlaps)
             throw conflict("Người phỏng vấn đã có lịch trong khoảng thời gian này.");
+        boolean candidateOverlaps = interviews.findCandidateConflicting(a.getCandidate().getCandId(),
+                        request.scheduledAt().minusMinutes(duration), request.scheduledAt().plusMinutes(duration))
+                .stream().anyMatch(i -> !i.getIpId().equals(ip.getIpId()));
+        if (candidateOverlaps)
+            throw conflict("Ứng viên đã có lịch phỏng vấn trong khoảng thời gian này, có thể thuộc một tin tuyển dụng khác.");
         ip.setIpScheduledAt(request.scheduledAt());
         ip.setInterviewer(interviewer);
         ip.setInterviewMethod(method);
@@ -221,13 +259,17 @@ public class RecruitmentService {
     }
 
     @Transactional
-    public InterviewView feedback(UUID candidateId, UUID jobId, UUID stageId, Feedback request) {
-        Application a = lockedApplication(candidateId, jobId);
+    public InterviewView feedback(UUID appId, UUID stageId, Feedback request) {
+        Application a = lockedApplication(appId);
+        if (a.getAppStatus() != ApplicationStatus.SUBMITTED)
+            throw conflict("Hồ sơ đã chốt. Không thể sửa đánh giá.");
         if (request.status() != InterviewProcessStatus.COMPLETED
                 && request.status() != InterviewProcessStatus.REJECTED) {
             throw bad("Kết quả phải là COMPLETED hoặc REJECTED.");
         }
         InterviewProcess ip = find(a.getAppId(), stageId);
+        if (LegacyOutcomeStages.isOutcome(ip.getInterviewStage()))
+            throw conflict("Bản ghi kết quả cũ chỉ dùng để xem lịch sử.");
         if (ip.getIpScheduledAt() == null)
             throw conflict("Cần lên lịch trước khi ghi nhận kết quả.");
         var auth = SecurityContextHolder.getContext().getAuthentication();
@@ -237,17 +279,23 @@ public class RecruitmentService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Bạn chỉ được đánh giá buổi phỏng vấn được phân công.");
         }
+        if (ip.getIpScheduledAt().isAfter(LocalDateTime.now(clock)))
+            throw conflict("Chưa đến giờ phỏng vấn. Chỉ được ghi nhận kết quả từ giờ hẹn trở đi.");
         ip.setIpStatus(request.status());
         ip.setIpFeedback(request.feedback().trim());
         return mapper.interview(interviews.saveAndFlush(ip));
     }
 
     @Transactional
-    public ApplicationView decide(UUID candidateId, UUID jobId, Decision request) {
-        Application a = lockedApplication(candidateId, jobId);
-        a.setAppStatus(request.status());
-        applications.saveAndFlush(a);
+    public ApplicationView decide(UUID appId, Decision request) {
+        Application a = decisions.decide(appId, request.status(), Boolean.TRUE.equals(request.offerAccepted()));
         return mapper.application(a, latest(interviews.findRounds(a.getAppId())).get(a.getAppId()));
+    }
+
+    @Transactional
+    public ApplicationView reopen(UUID appId) {
+        Application a = decisions.reopen(appId);
+        return mapper.application(a, latest(interviews.findRounds(appId)).get(appId));
     }
 
     public Dashboard dashboard(LocalDate from, LocalDate to) {
@@ -259,12 +307,14 @@ public class RecruitmentService {
         if (to.isBefore(from) || java.time.temporal.ChronoUnit.DAYS.between(from, to) > 365) {
             throw bad("Khoảng thống kê phải từ 1 đến 366 ngày.");
         }
-        List<InterviewProcess> all = interviews.findAll();
+        List<InterviewProcess> all = interviews.findAll().stream().filter(i -> !LegacyOutcomeStages.isOutcome(i.getInterviewStage())).toList();
         Map<UUID, InterviewProcess> latest = latest(all);
-        List<StageCount> stageCounts = stages.findAllByOrderByIsOrderAscIsIdAsc().stream().map(s -> new StageCount(
+        List<StageCount> stageCounts = new ArrayList<>(stages.findAllByOrderByIsOrderAscIsIdAsc().stream().filter(s -> !LegacyOutcomeStages.isOutcome(s)).map(s -> new StageCount(
                 s.getIsId(),
                 s.getIsName(),
-                latest.values().stream().filter(i -> i.getIpId().getIsId().equals(s.getIsId())).count())).toList();
+                latest.values().stream().filter(i -> i.getApplication().getAppStatus() == ApplicationStatus.SUBMITTED && i.getIpId().getIsId().equals(s.getIsId())).count())).toList());
+        stageCounts.add(new StageCount(null, "Đã tuyển", applications.countByAppStatus(ApplicationStatus.ACCEPTED)));
+        stageCounts.add(new StageCount(null, "Từ chối", applications.countByAppStatus(ApplicationStatus.REJECTED)));
         var fromDate = from;
         var toDate = to;
         List<DailyCount> days = fromDate.datesUntil(toDate.plusDays(1)).map(d -> new DailyCount(
@@ -278,15 +328,15 @@ public class RecruitmentService {
                 candidates.count(),
                 applications.countByAppStatus(ApplicationStatus.ACCEPTED),
                 all.stream()
-                        .filter(i -> i.getIpStatus() == InterviewProcessStatus.SCHEDULED && i.getIpScheduledAt() != null
+                        .filter(i -> i.getApplication().getAppStatus() == ApplicationStatus.SUBMITTED && i.getIpStatus() == InterviewProcessStatus.SCHEDULED && i.getIpScheduledAt() != null
                                 && i.getIpScheduledAt().toLocalDate().equals(today))
                         .count(),
                 all.stream()
-                        .filter(i -> i.getIpStatus() == InterviewProcessStatus.SCHEDULED && i.getIpScheduledAt() != null
+                        .filter(i -> i.getApplication().getAppStatus() == ApplicationStatus.SUBMITTED && i.getIpStatus() == InterviewProcessStatus.SCHEDULED && i.getIpScheduledAt() != null
                                 && !i.getIpScheduledAt().isBefore(LocalDateTime.now(clock)))
                         .count(),
                 stageCounts,
-                applications.count() - latest.size(),
+                applications.countByAppStatus(ApplicationStatus.SUBMITTED) - latest.values().stream().filter(i -> i.getApplication().getAppStatus() == ApplicationStatus.SUBMITTED).count(),
                 days);
     }
 
@@ -298,14 +348,15 @@ public class RecruitmentService {
         order = order.thenComparing(i -> i.getIpId().getIsId());
         final var comparison = order;
         for (var i : rows) {
+            if (LegacyOutcomeStages.isOutcome(i.getInterviewStage())) continue;
             result.merge(i.getApplication().getAppId(), i,
                     (prev, curr) -> comparison.compare(prev, curr) >= 0 ? prev : curr);
         }
         return result;
     }
 
-    private Application lockedApplication(UUID c, UUID j) {
-        return applications.findLockedByCandidateAndJob(c, j).orElseThrow(() -> missing("Hồ sơ ứng tuyển"));
+    private Application lockedApplication(UUID appId) {
+        return applications.findLockedById(appId).orElseThrow(() -> missing("Hồ sơ ứng tuyển"));
     }
 
     private InterviewProcess find(UUID appId, UUID s) {

@@ -37,7 +37,7 @@ public class CandidateRegisterDTO {
     private Integer candExpYear;
 
     @NotNull(message = "CV là bắt buộc")
-    private MultipartFile candCv;
+    private String candCv;
 
     // Thông tin bổ sung (tùy chọn)
     private String candMajor;

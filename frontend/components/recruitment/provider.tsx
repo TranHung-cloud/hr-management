@@ -14,6 +14,11 @@ interface Identity {
   roleName?: string | null;
   roles: string[];
 }
+import { usePathname, useRouter } from "next/navigation";
+import { useSession } from "@/components/auth/session-provider";
+import { isStaff } from "@/lib/auth-routing";
+import { Identity } from "@/types/careers";
+
 const RecruitmentContext = createContext<{
   revision: number;
   refresh: () => void;
@@ -27,7 +32,9 @@ const RecruitmentContext = createContext<{
   logout: () => Promise<void>;
 } | null>(null);
 export function RecruitmentProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<Identity | null | undefined>(undefined);
+  const { user, ready, logout } = useSession();
+  const router = useRouter();
+  const pathname = usePathname();
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
   useEffect(() => {
@@ -47,6 +54,11 @@ export function RecruitmentProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("recruitment:unauthorized", unauthorized);
     };
   }, []);
+  useEffect(() => {
+    if (!ready) return;
+    if (!user) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    else if (!isStaff(user)) router.replace("/jobs");
+  }, [ready, user, router, pathname]);
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(""), 4500);

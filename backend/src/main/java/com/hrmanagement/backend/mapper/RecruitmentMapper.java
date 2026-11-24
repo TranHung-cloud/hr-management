@@ -37,7 +37,7 @@ public class RecruitmentMapper {
     public InterviewView interview(InterviewProcess i) {
         Application a = i.getApplication();
         return new InterviewView(
-                new InterviewKey(a.getCandidate().getCandId(), a.getJobDescription().getJdId(), i.getInterviewStage().getIsId()),
+                new InterviewKey(a.getAppId(), i.getInterviewStage().getIsId()),
                 candidate(a.getCandidate()),
                 job(a.getJobDescription()),
                 stage(i.getInterviewStage()),
@@ -52,13 +52,15 @@ public class RecruitmentMapper {
     }
 
     public ApplicationView application(Application a, InterviewProcess current) {
+        InterviewView currentInterview = current == null ? null : interview(current);
         return new ApplicationView(
+                a.getAppId(),
                 a.getCandidate().getCandId(),
                 a.getJobDescription().getJdId(),
                 candidate(a.getCandidate()),
                 job(a.getJobDescription()),
                 a.getAppStatus(),
-                current == null ? null : interview(current)
+                currentInterview
         );
     }
 }

@@ -21,7 +21,8 @@ import {
   LogOut,
 } from "lucide-react";
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { displayName, roleName, canManage, isCandidate, logout } = useRecruitment();
+  const { displayName, roleName, canManage, isCandidate, logout } =
+    useRecruitment();
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -192,7 +193,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="topbar-name">
                   {displayName}
                   <small>
-                    {roleName || (isCandidate ? "Ứng viên" : canManage ? "Nhân sự" : "Người phỏng vấn")}
+                    {roleName ||
+                      (isCandidate
+                        ? "Ứng viên"
+                        : canManage
+                          ? "Nhân sự"
+                          : "Người phỏng vấn")}
                   </small>
                 </span>
                 <ChevronDown size={14} />

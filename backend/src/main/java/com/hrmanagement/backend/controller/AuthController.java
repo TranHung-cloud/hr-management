@@ -1,7 +1,11 @@
 package com.hrmanagement.backend.controller;
 
+import com.hrmanagement.backend.dto.CandidateRegisterDTO;
 import com.hrmanagement.backend.security.CustomUserDetails;
 import com.hrmanagement.backend.security.JwtTokenProvider;
+import com.hrmanagement.backend.service.AccountService;
+
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,6 +27,7 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider jwtTokenProvider;
+    private final AccountService accounts;
 
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {
     }
@@ -64,4 +69,6 @@ public class AuthController {
                 user.getRoleName(),
                 Set.of(user.getAppRole().name())));
     }
+    @PostMapping("/register") @ResponseStatus(HttpStatus.CREATED)
+    public void register(@RequestBody @Valid CandidateRegisterDTO input) { accounts.createCandidateAccount(input); }
 }
