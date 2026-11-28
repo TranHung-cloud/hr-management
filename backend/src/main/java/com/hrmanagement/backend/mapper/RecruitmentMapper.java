@@ -19,6 +19,10 @@ public class RecruitmentMapper {
         return a == null ? null : new Option(a.getAccId(), a.getAccName());
     }
 
+    public InterviewerOption interviewer(Account a) {
+        return new InterviewerOption(a.getAccId(), a.getAccName(), a.getAccEmail());
+    }
+
     public CandidateInfo candidate(Candidate c) {
         Account a = c.getAccount();
         return new CandidateInfo(

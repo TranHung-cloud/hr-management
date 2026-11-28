@@ -8,9 +8,10 @@ import java.util.*;
 public final class RecruitmentDtos {
     private RecruitmentDtos() {}
     public record Option(UUID id, String name) {}
+    public record InterviewerOption(UUID id, String name, String email) {}
     public record Stage(UUID id, String name, Integer order) {}
     public record Job(UUID id, String title, String department, JobStatus status) {}
-    public record Lookups(List<Stage> stages, List<Option> methods, List<Option> interviewers, List<Job> jobs) {}
+    public record Lookups(List<Stage> stages, List<Option> methods, List<InterviewerOption> interviewers, List<Job> jobs) {}
     public record CandidateInfo(UUID id, String name, String email, String phone, String cvPath,
                                 Integer experienceYears, String degree, String major, List<String> skills) {}
     public record InterviewKey(UUID applicationId, UUID stageId) {}

@@ -20,9 +20,54 @@ import {
   KeyRound,
   LogOut,
 } from "lucide-react";
+
+function SidebarLink({
+  href,
+  active,
+  disabled = false,
+  onNavigate,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  disabled?: boolean;
+  onNavigate: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      className={`nav-item ${active ? "active" : ""} ${disabled ? "disabled" : ""}`}
+      href={href}
+      aria-disabled={disabled}
+      title={disabled ? "Bạn không có quyền truy cập" : undefined}
+      tabIndex={disabled ? -1 : undefined}
+      onClick={(event) => {
+        if (disabled) {
+          event.preventDefault();
+          return;
+        }
+        onNavigate();
+      }}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { displayName, roleName, canManage, isCandidate, logout } =
-    useRecruitment();
+  const {
+    displayName,
+    roleName,
+    canManage,
+    isRecruiter,
+    isInterviewer,
+    isCandidate,
+    logout,
+  } = useRecruitment();
+  const canAccessDashboard = canManage || isRecruiter || isInterviewer;
+  const canAccessJobs = canManage || isRecruiter;
+  const canAccessInterviews = canAccessDashboard;
+  const canAccessCandidates = canManage || isRecruiter;
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -97,56 +142,62 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <>
             <div className="nav-label">Không gian làm việc</div>
             <nav aria-label="Điều hướng chính">
-              <Link
-                className={`nav-item ${path === "/admin/dashboard" ? "active" : ""}`}
+              <SidebarLink
                 href="/admin/dashboard"
-                onClick={() => setOpen(false)}
+                active={path === "/admin/dashboard"}
+                disabled={!canAccessDashboard}
+                onNavigate={() => setOpen(false)}
               >
                 <LayoutDashboard />
                 Dashboard
-              </Link>
-              <Link
-                className={`nav-item ${path === "/admin/jobs" ? "active" : ""}`}
+              </SidebarLink>
+              <SidebarLink
                 href="/admin/jobs"
-                onClick={() => setOpen(false)}
+                active={path === "/admin/jobs"}
+                disabled={!canAccessJobs}
+                onNavigate={() => setOpen(false)}
               >
                 <BriefcaseBusiness />
                 Tin tuyển dụng
-              </Link>
-              <Link
-                className={`nav-item ${path === "/admin/interviews" ? "active" : ""}`}
+              </SidebarLink>
+              <SidebarLink
                 href="/admin/interviews"
-                onClick={() => setOpen(false)}
+                active={path === "/admin/interviews"}
+                disabled={!canAccessInterviews}
+                onNavigate={() => setOpen(false)}
               >
                 <Workflow />
                 Quy trình phỏng vấn
-              </Link>
-              <Link
-                className={`nav-item ${path.startsWith("/admin/interviews/") ? "active" : ""}`}
+              </SidebarLink>
+              <SidebarLink
                 href="/admin/interviews/schedule"
-                onClick={() => setOpen(false)}
+                active={path.startsWith("/admin/interviews/")}
+                disabled={!canAccessInterviews}
+                onNavigate={() => setOpen(false)}
               >
                 <CalendarDays />
                 Lịch & chi tiết phỏng vấn
-              </Link>
+              </SidebarLink>
             </nav>
             <div className="nav-label admin-label">Quản trị</div>
-            <Link
-              className={`nav-item ${path === "/admin/accounts" ? "active" : ""}`}
+            <SidebarLink
               href="/admin/accounts"
-              onClick={() => setOpen(false)}
+              active={path === "/admin/accounts"}
+              disabled={!canManage}
+              onNavigate={() => setOpen(false)}
             >
               <ShieldCheck />
               Quản lý tài khoản
-            </Link>
-            <Link
-              className={`nav-item ${path === "/admin/candidates" ? "active" : ""}`}
+            </SidebarLink>
+            <SidebarLink
               href="/admin/candidates"
-              onClick={() => setOpen(false)}
+              active={path === "/admin/candidates"}
+              disabled={!canAccessCandidates}
+              onNavigate={() => setOpen(false)}
             >
               <UsersRound />
               Quản lý ứng viên
-            </Link>
+            </SidebarLink>
           </>
         ) : (
           <Link
@@ -238,10 +289,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="main-content">{children}</main>
-        <footer className="app-footer">
-          <span>RecruitHR · Cùng xây dựng đội ngũ tốt hơn</span>
-          <span>RecruitHR · Kết nối API</span>
-        </footer>
       </div>
     </div>
   );

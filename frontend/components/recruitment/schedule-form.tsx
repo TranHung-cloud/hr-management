@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api, useApi } from "@/hooks/use-api";
 import { useRecruitment } from "./provider";
 import { StageTransition } from "./stage-transition";
-import { Empty, LoadState, Modal, Pagination } from "./shared";
+import { Empty, LoadState, Modal } from "./shared";
 import { today, interviewPath } from "@/lib/recruitment";
 import type {
   Application,
@@ -22,7 +22,6 @@ export function ScheduleForm({
 }) {
   const { refresh, notify, isInterviewer, accountId } = useRecruitment();
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState(0);
   const [selectedKey, setSelectedKey] = useState("");
   const [status, setStatus] = useState<InterviewStatus>(
     interview?.status === "COMPLETED" || interview?.status === "REJECTED"
@@ -37,12 +36,12 @@ export function ScheduleForm({
   const applications = useApi<PageResult<Application>>(
     interview
       ? null
-      : `pipeline?status=SUBMITTED&page=${page}&size=20&query=${encodeURIComponent(query)}`,
+      : `admin/pipeline?status=SUBMITTED&page=0&size=20&query=${encodeURIComponent(query)}`,
   );
   const [allStatuses, setAllStatuses] = useState(false);
   const submitted = useApi<PageResult<Application>>(
     !interview && allStatuses
-      ? `pipeline?page=${page}&size=20&query=${encodeURIComponent(query)}`
+      ? `admin/pipeline?page=0&size=20&query=${encodeURIComponent(query)}`
       : null,
   );
 
@@ -69,11 +68,6 @@ export function ScheduleForm({
     >
       <form
         className="schedule-form"
-        key={
-          interview
-            ? `${interview.id}:${interview.id.stageId}:${interview.status}`
-            : `${selected?.candidateId}:${selected?.jobId}`
-        }
         onSubmit={async (e) => {
           e.preventDefault();
           if (!interview && !selected) return;
@@ -180,8 +174,7 @@ export function ScheduleForm({
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
-                  setPage(0);
-                  setSelectedKey("");
+                  // setSelectedKey("");
                 }}
                 placeholder="Tên ứng viên hoặc vị trí"
               />
@@ -192,7 +185,6 @@ export function ScheduleForm({
                 value={allStatuses ? "ALL" : "SUBMITTED"}
                 onChange={(e) => {
                   setAllStatuses(e.target.value === "ALL");
-                  setPage(0);
                   setSelectedKey("");
                 }}
               >
@@ -231,15 +223,6 @@ export function ScheduleForm({
                     ))}
                   </select>
                 </label>
-                <Pagination
-                  page={page}
-                  total={source.data.totalElements}
-                  size={20}
-                  onPage={(p) => {
-                    setPage(p);
-                    setSelectedKey("");
-                  }}
-                />
               </>
             )}
           </>
@@ -319,7 +302,7 @@ export function ScheduleForm({
                 </option>
                 {lookups.data.interviewers.map((i) => (
                   <option value={i.id} key={i.id}>
-                    {i.name || i.id}
+                    {i.email}
                   </option>
                 ))}
               </select>

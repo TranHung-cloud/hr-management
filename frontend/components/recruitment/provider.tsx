@@ -23,6 +23,7 @@ const RecruitmentContext = createContext<{
   roleName: string;
   accountId: string;
   canManage: boolean;
+  isRecruiter: boolean;
   isInterviewer: boolean;
   isCandidate: boolean;
   logout: () => Promise<void>;
@@ -100,6 +101,7 @@ export function RecruitmentProvider({ children }: { children: ReactNode }) {
         roleName: user.roleName || "",
         accountId: user.accountId,
         canManage: user.roles.includes("HR_MANAGER"),
+        isRecruiter: user.roles.includes("RECRUITER"),
         isInterviewer: user.roles.includes("INTERVIEWER"),
         isCandidate: user.roles.includes("CANDIDATE"),
         logout,

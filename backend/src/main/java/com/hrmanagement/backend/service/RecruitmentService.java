@@ -63,7 +63,7 @@ public class RecruitmentService {
                         .map(mapper::stage).toList(),
                 methods.findAll(Sort.by("imName", "imId")).stream().map(m -> new Option(m.getImId(), m.getImName()))
                         .toList(),
-                accounts.findStaff().stream().map(mapper::account).toList(),
+                accounts.findStaff().stream().map(mapper::interviewer).toList(),
                 jobs.findAllByOrderByJdTitleAscJdIdAsc().stream().map(mapper::job).toList());
     }
 
