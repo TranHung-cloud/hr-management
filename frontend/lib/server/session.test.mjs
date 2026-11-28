@@ -5,14 +5,14 @@ import { sameOrigin } from "./backend.ts";
 
 const secret = "test-only-session-secret-with-at-least-32-characters";
 test("session remains readable until expiry but never contains plaintext credentials", () => {
-  const original = { username: "admin", authorization: "Basic test-secret", expiresAt: Date.now() + 60000 };
+  const original = { username: "admin", authorization: "Bearer test-secret", expiresAt: Date.now() + 60000 };
   const token = sealSession(original, secret);
   assert.deepEqual(readSession(token, secret), original);
   assert.ok(!token.includes(original.authorization));
   assert.ok(!Buffer.from(token, "base64url").toString().includes(original.authorization));
 });
 test("tampered, expired and wrong-key sessions cannot authenticate", () => {
-  const session = { username: "admin", authorization: "Basic secret", expiresAt: Date.now() + 60000 };
+  const session = { username: "admin", authorization: "Bearer secret", expiresAt: Date.now() + 60000 };
   const token = sealSession(session, secret);
   const tampered = Buffer.from(token, "base64url"); tampered[30] ^= 1;
   assert.equal(readSession(tampered.toString("base64url"), secret), null);

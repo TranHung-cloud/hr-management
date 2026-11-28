@@ -35,7 +35,14 @@ export function Pagination({
       if (page <= 2) {
         pages.push(0, 1, 2, 3, "...", totalPages - 1);
       } else if (page >= totalPages - 3) {
-        pages.push(0, "...", totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1);
+        pages.push(
+          0,
+          "...",
+          totalPages - 4,
+          totalPages - 3,
+          totalPages - 2,
+          totalPages - 1,
+        );
       } else {
         pages.push(0, "...", page - 1, page, page + 1, "...", totalPages - 1);
       }

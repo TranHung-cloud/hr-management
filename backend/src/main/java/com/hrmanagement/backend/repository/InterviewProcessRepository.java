@@ -16,7 +16,7 @@ import com.hrmanagement.backend.entity.InterviewProcess;
 import com.hrmanagement.backend.entity.id.InterviewProcessId;
 
 public interface InterviewProcessRepository extends JpaRepository<InterviewProcess, InterviewProcessId>, JpaSpecificationExecutor<InterviewProcess> {
-    Optional<InterviewProcess> findFirstByApplication_AppIdOrderByIpCreatedAtDesc(UUID appId);
+    Optional<InterviewProcess> findFirstByApplication_AppIdOrderByInterviewStage_IsOrderDesc(UUID appId);
 
     @Query("select i from InterviewProcess i where i.application.appId = :appId order by i.interviewStage.isOrder, i.interviewStage.isId")
     List<InterviewProcess> findRounds(@Param("appId") UUID appId);
@@ -24,6 +24,14 @@ public interface InterviewProcessRepository extends JpaRepository<InterviewProce
     @Query("select i from InterviewProcess i where i.application in :applications")
     List<InterviewProcess> findForApplications(@Param("applications") Collection<Application> applications);
 
-    @Query("select i from InterviewProcess i where i.interviewer.accId = :interviewer and i.ipStatus = com.hrmanagement.backend.entity.enums.InterviewProcessStatus.SCHEDULED and i.ipScheduledAt > :after and i.ipScheduledAt < :before")
+    @Query("select i from InterviewProcess i where i.interviewer.accId = :interviewer and i.application.appStatus = com.hrmanagement.backend.entity.enums.ApplicationStatus.SUBMITTED and i.ipStatus = com.hrmanagement.backend.entity.enums.InterviewProcessStatus.SCHEDULED and i.ipScheduledAt > :after and i.ipScheduledAt < :before")
     List<InterviewProcess> findConflicting(@Param("interviewer") UUID interviewer, @Param("after") LocalDateTime after, @Param("before") LocalDateTime before);
+
+    @Query("select i from InterviewProcess i where i.application.candidate.candId = :candidate and i.application.appStatus = com.hrmanagement.backend.entity.enums.ApplicationStatus.SUBMITTED and i.ipStatus = com.hrmanagement.backend.entity.enums.InterviewProcessStatus.SCHEDULED and i.ipScheduledAt > :after and i.ipScheduledAt < :before")
+    List<InterviewProcess> findCandidateConflicting(@Param("candidate") UUID candidate, @Param("after") LocalDateTime after, @Param("before") LocalDateTime before);
+
+    @Query("select distinct i.interviewStage.isId from InterviewProcess i")
+    List<UUID> findUsedStageIds();
+
+    boolean existsByInterviewStage_IsId(UUID id);
 }

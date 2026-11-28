@@ -13,7 +13,13 @@ import {
   Eye,
 } from "lucide-react";
 import { useAccounts } from "@/hooks/use-accounts";
-import type { AccountStatus, AccountView, AdminAccountDetail, BaseAccountDetail, CandidateAccountDetail } from "@/types/account";
+import type {
+  AccountStatus,
+  AccountView,
+  AdminAccountDetail,
+  BaseAccountDetail,
+  CandidateAccountDetail,
+} from "@/types/account";
 import { AccountAvatar } from "@/components/avatar";
 import { Badge } from "@/components/badge";
 import { Pagination } from "@/components/pagination";
@@ -25,7 +31,11 @@ import { get } from "http";
 
 export default function AccountsPage() {
   const { data: roles, loading: rolesLoading, error: rolesError } = useRoles();
-  const { data: departments, loading: departmentsLoading, error: departmentsError } = useDepartments();
+  const {
+    data: departments,
+    loading: departmentsLoading,
+    error: departmentsError,
+  } = useDepartments();
   // Filters state
   const [keyword, setKeyword] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
@@ -36,7 +46,9 @@ export default function AccountsPage() {
   // Modals state
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"view" | "create">("create");
-  const [accountDetail, setAccountDetail] = useState<CandidateAccountDetail | AdminAccountDetail | null>(null);
+  const [accountDetail, setAccountDetail] = useState<
+    CandidateAccountDetail | AdminAccountDetail | null
+  >(null);
 
   // Notification message
   const [toast, setToast] = useState<string | null>(null);
@@ -70,18 +82,18 @@ export default function AccountsPage() {
   const filteredAccounts = useMemo(() => {
     return rawAccounts.filter((acc) => {
       if (departmentFilter !== "" && acc.depName !== departmentFilter) {
-      return false;
-    }
-    if (roleFilter !== "" && acc.roleName !== roleFilter) {
-      return false;
-    }
+        return false;
+      }
+      if (roleFilter !== "" && acc.roleName !== roleFilter) {
+        return false;
+      }
       return true;
     });
   }, [rawAccounts, departmentFilter, roleFilter]);
 
   const allVisibleIds = useMemo(
     () => filteredAccounts.map((a) => a.accId),
-    [filteredAccounts]
+    [filteredAccounts],
   );
 
   const isAllSelected =
@@ -192,7 +204,7 @@ export default function AccountsPage() {
   };
 
   const handleToggleRowStatus = async (
-    account: AccountView | BaseAccountDetail
+    account: AccountView | BaseAccountDetail,
   ) => {
     try {
       if (account.accStatus === "ACTIVE") {
@@ -210,7 +222,9 @@ export default function AccountsPage() {
 
   const handleLockSelected = async () => {
     if (!selectedIds.length) return;
-    if (!confirm(`Bạn có chắc muốn khóa ${selectedIds.length} tài khoản đã chọn?`)) {
+    if (
+      !confirm(`Bạn có chắc muốn khóa ${selectedIds.length} tài khoản đã chọn?`)
+    ) {
       return;
     }
     try {
@@ -242,7 +256,9 @@ export default function AccountsPage() {
         {/* Card Header & Filters */}
         <div className="p-6 pb-5 space-y-4">
           <div>
-            <h1 className="text-lg font-bold text-neutral-900">Thông tin tài khoản</h1>
+            <h1 className="text-lg font-bold text-neutral-900">
+              Thông tin tài khoản
+            </h1>
             <p className="text-xs text-neutral-500 mt-0.5">
               Theo dõi tiến độ tuyển dụng cho từng vị trí mở
             </p>
@@ -363,11 +379,21 @@ export default function AccountsPage() {
                     className="h-4 w-4 rounded accent-[#264e43] cursor-pointer"
                   />
                 </th>
-                <th className="py-3.5 px-4 !font-semibold tracking-wider !text-black">NHÂN VIÊN</th>
-                <th className="py-3.5 px-4 !font-semibold tracking-wider text-center !text-black">SỐ ĐIỆN THOẠI</th>
-                <th className="py-3.5 px-4 !font-semibold tracking-wider text-center !text-black">VAI TRÒ</th>
-                <th className="py-3.5 px-4 !font-semibold tracking-wider text-center !text-black">TRẠNG THÁI</th>
-                <th className="py-3.5 px-4 !font-semibold tracking-wider text-center !text-black">PHÒNG BAN</th>
+                <th className="py-3.5 px-4 !font-semibold tracking-wider !text-black">
+                  NHÂN VIÊN
+                </th>
+                <th className="py-3.5 px-4 !font-semibold tracking-wider text-center !text-black">
+                  SỐ ĐIỆN THOẠI
+                </th>
+                <th className="py-3.5 px-4 !font-semibold tracking-wider text-center !text-black">
+                  VAI TRÒ
+                </th>
+                <th className="py-3.5 px-4 !font-semibold tracking-wider text-center !text-black">
+                  TRẠNG THÁI
+                </th>
+                <th className="py-3.5 px-4 !font-semibold tracking-wider text-center !text-black">
+                  PHÒNG BAN
+                </th>
                 <th className="py-3.5 px-4 pr-6 !font-semibold tracking-wider text-right !text-black">
                   THAO TÁC
                 </th>
@@ -376,16 +402,25 @@ export default function AccountsPage() {
             <tbody className="divide-y divide-[#f0ece5]">
               {loading && !filteredAccounts.length ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-neutral-400">
+                  <td
+                    colSpan={7}
+                    className="py-12 text-center text-neutral-400"
+                  >
                     <div className="inline-flex items-center gap-2">
-                      <RefreshCw size={16} className="animate-spin text-[#264e43]" />
+                      <RefreshCw
+                        size={16}
+                        className="animate-spin text-[#264e43]"
+                      />
                       <span>Đang tải danh sách tài khoản…</span>
                     </div>
                   </td>
                 </tr>
               ) : filteredAccounts.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-neutral-500">
+                  <td
+                    colSpan={7}
+                    className="py-12 text-center text-neutral-500"
+                  >
                     Không tìm thấy tài khoản nào phù hợp với bộ lọc.
                   </td>
                 </tr>
@@ -429,7 +464,9 @@ export default function AccountsPage() {
 
                       {/* Phone */}
                       <td className="py-3.5 px-4 text-neutral-700 font-medium text-center">
-                        {acc.accPhone ? formatPhone(acc.accPhone) : "Không có số điện thoại"}
+                        {acc.accPhone
+                          ? formatPhone(acc.accPhone)
+                          : "Không có số điện thoại"}
                       </td>
 
                       {/* Role Badge */}
@@ -464,14 +501,20 @@ export default function AccountsPage() {
                           <button
                             type="button"
                             onClick={() => handleToggleRowStatus(acc)}
-                            title={isLocked ? "Mở khóa tài khoản" : "Khóa tài khoản"}
+                            title={
+                              isLocked ? "Mở khóa tài khoản" : "Khóa tài khoản"
+                            }
                             className={`p-1.5 !rounded-md transition-colors ${
                               isLocked
                                 ? "hover:!text-emerald-600 hover:!bg-emerald-50"
                                 : "hover:!text-red-700 hover:!bg-red-50"
                             }`}
                           >
-                            {isLocked ? <Unlock size={15} /> : <Lock size={15} />}
+                            {isLocked ? (
+                              <Unlock size={15} />
+                            ) : (
+                              <Lock size={15} />
+                            )}
                           </button>
                         </div>
                       </td>

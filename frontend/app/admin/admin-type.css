@@ -1,0 +1,116 @@
+/* Admin reading scale: 14–15px for working text, 12–13px for supporting labels. */
+.app-shell {
+  font-size: 14px;
+}
+
+.app-shell :is(.nav-item, .topbar-left, .topbar-right, .topbar-name) {
+  font-size: 14px;
+}
+
+.app-shell :is(.brand small, .nav-label, .topbar-name small, .avatar.small) {
+  font-size: 12px;
+}
+
+.app-shell :is(.button, .text-link, .schedule-tabs button, .detail-tabs button, .inline-tabs button) {
+  font-size: 14px;
+}
+
+.app-shell :is(.eyebrow, .back-link, .result-count, .board-caption, .table-footer, .date-filter, .form-hint, .form-error) {
+  font-size: 13px;
+}
+
+.app-shell :is(.page-heading p, .panel-heading p, .metric > span, .attention-strip div > span, .muted) {
+  font-size: 14px;
+  color: #596354;
+}
+
+.app-shell :is(.panel-heading h2, .feedback-form h2, .schedule-overview strong) {
+  font-size: 18px;
+}
+
+.app-shell :is(.metric small, .chart-y, .bar-value, .bar-column small, .chart-foot, .stage-legend small, .subtle-tag) {
+  font-size: 12px;
+  color: #596354;
+}
+
+.app-shell :is(.stage-legend > div, .stage-legend strong, .funnel-total span, .attention-strip a) {
+  font-size: 13px;
+}
+
+.app-shell :is(.attention-strip strong, .appointment-time strong, .time-value, .row-person strong, .table-person strong, .history-item strong, .meeting-facts strong) {
+  font-size: 15px;
+}
+
+.app-shell :is(.row-person > span, .row-person small, .appointment-time small, .schedule-overview small, td small, .history-item small, .history-item p) {
+  font-size: 13px;
+  color: #596354;
+}
+
+.app-shell th { font-size: 13px; color: #596354; }
+.app-shell td { font-size: 14px; }
+.app-shell :is(.status, .stage-badge, .column-count, .skills > span, .stage-stepper strong) { font-size: 12px; }
+
+.app-shell :is(.profile-section h3, .profile-section > a, .profile-fact span, .meeting-facts > div > span:not(.avatar), .next-step p, .feedback-actions > span) {
+  font-size: 13px;
+}
+.app-shell .next-step h3 { font-size: 15px; }
+.app-shell :is(.empty-state, .api-error) { font-size: 14px; }
+
+.app-shell :is(.search-field input, .filter-select, .date-filter input, .next-step select, .schedule-form input, .schedule-form select, .feedback-form textarea) {
+  font-size: 15px;
+}
+.app-shell :is(.schedule-form label, .feedback-form > label, .result-options legend, .result-options label) {
+  font-size: 14px;
+}
+.app-shell .modal-head h2 { font-size: 20px; }
+
+/* The account screens use utility classes instead of the shared admin styles. */
+.app-shell .text-xs,
+.app-shell [class~="text-[10px]"],
+.app-shell [class~="text-[11px]"] { font-size: 13px; line-height: 1.4; }
+.app-shell .text-sm { font-size: 15px; line-height: 1.45; }
+.app-shell .text-base { font-size: 17px; }
+
+@media (max-width: 640px) {
+  .app-shell :is(.topbar-left, .topbar-right, .topbar-name) { font-size: 13px; }
+  .app-shell :is(.topbar-left, .topbar-right) { min-width: 0; gap: 7px; }
+  .app-shell .topbar-left > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-shell :is(.page-heading, .table-footer, .attention-strip) { flex-wrap: wrap; }
+  .app-shell :is(.search-field input, .schedule-form input, .schedule-form select, .feedback-form textarea) { font-size: 16px; }
+}
+
+.decision-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.application-decision-compact { margin-top:12px; }
+.application-decision-compact .decision-actions { justify-content:center; }
+.application-decision-compact .button { min-width:80px; min-height:44px; }
+.application-decision-compact .button { white-space:normal; padding:7px 9px; font-size:12px; }
+.app-shell .decision-confirmation p { font-size:14px; line-height:1.7; }
+.decision-confirmation .offer-accepted { display:flex; flex-direction:row; align-items:flex-start; gap:10px; margin-top:18px; line-height:1.6; }
+.decision-confirmation .offer-accepted input { width:18px; height:18px; flex-shrink:0; margin-top:3px; }
+
+.app-shell .filter-select { height:auto; min-height:44px; padding:8px 12px; line-height:1.4; box-sizing:border-box; }
+
+.app-shell .salary-body { padding: 20px; }
+.app-shell .salary-facts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; margin: 0 0 20px; }
+.app-shell .salary-facts dt { color: var(--muted, #68766f); font-size: 13px; margin-bottom: 6px; }
+.app-shell .salary-facts dd { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.app-shell .salary-form { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
+.app-shell .salary-form label { display: grid; gap: 7px; flex: 1; min-width: 180px; font-size: 14px; }
+.app-shell .salary-form input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #c6cec5; border-radius: 7px; background: #fff; font: inherit; }
+.app-shell .salary-warning { color: #8a5921; line-height: 1.6; margin-top: 14px; }
+.app-shell .salary-compact { border: 1px solid #d8dfd5; border-radius: 8px; }
+.app-shell .salary-compact .salary-heading { padding: 16px 16px 0; }
+.app-shell .salary-heading h2 { margin: 0; font-size: 17px; }
+.app-shell .salary-heading p { margin: 6px 0 0; color: #68766f; font-size: 13px; }
+.app-shell .salary-compact .salary-body { padding: 16px; }
+.app-shell .salary-compact .salary-facts { grid-template-columns: 1fr; gap: 12px; }
+@media (max-width: 700px) {
+  .app-shell .salary-facts { grid-template-columns: 1fr; }
+  .app-shell .salary-form .button { width: 100%; }
+}
+.app-shell .workflow-notice { padding: 14px 16px; background: #fbf3e5; border: 1px solid #e6d3ae; border-radius: 8px; color: #664820; }
+.app-shell .workflow-notice h3 { margin: 0 0 8px; font-size: 15px; }
+.app-shell .workflow-review { margin: 12px 0; }
+.app-shell .workflow-notice ul { margin: 0; padding-left: 20px; list-style: disc; }
+.app-shell .workflow-notice li { margin: 6px 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.app-shell .workflow-notice p { margin: 10px 0 0; font-size: 13px; line-height: 1.6; }

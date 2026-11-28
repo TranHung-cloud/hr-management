@@ -16,7 +16,18 @@ import com.hrmanagement.backend.entity.enums.ApplicationStatus;
 import jakarta.persistence.LockModeType;
 
 public interface ApplicationRepository extends JpaRepository<Application, UUID>, JpaSpecificationExecutor<Application> {
+    @Query("select a from Application a where a.candidate.account.accId = :accountId and a.jobDescription.jdId = :jobId order by a.appCreatedAt desc, a.appId")
+    List<Application> findCandidateApplications(@Param("accountId") UUID accountId, @Param("jobId") UUID jobId);
+
+    default Optional<Application> findFirstByCandidate_AccIdAndJobId(UUID accountId, UUID jobId) {
+        return findCandidateApplications(accountId, jobId).stream().findFirst();
+    }
+
     long countByAppStatus(ApplicationStatus appStatus);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Application a where a.appId = :appId")
+    Optional<Application> findLockedById(@Param("appId") UUID appId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Application a where a.candidate.candId = :candId and a.jobDescription.jdId = :jdId")
