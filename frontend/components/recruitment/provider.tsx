@@ -23,6 +23,7 @@ const RecruitmentContext = createContext<{
   roleName: string;
   accountId: string;
   canManage: boolean;
+  isInterviewer: boolean;
   isCandidate: boolean;
   logout: () => Promise<void>;
 } | null>(null);
@@ -30,6 +31,7 @@ export function RecruitmentProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Identity | null | undefined>(undefined);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
+
   useEffect(() => {
     let active = true;
     fetch("/api/session", { cache: "no-store" })
@@ -61,6 +63,7 @@ export function RecruitmentProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setMessage("");
   }
+
   if (user === undefined)
     return (
       <div className="loading-screen" role="status">
@@ -68,6 +71,24 @@ export function RecruitmentProvider({ children }: { children: ReactNode }) {
       </div>
     );
   if (!user) return <Login onLogin={setUser} />;
+  if (user.roles.includes("CANDIDATE")) {
+    return (
+      <div className="login-screen">
+        <section className="panel login-form">
+          <h1>Xin chào {user.displayName || user.username}</h1>
+          <p>Bạn đã đăng nhập bằng tài khoản ứng viên.</p>
+          <p className="muted">
+            Trang quản lý tuyển dụng dành cho nhân sự nội bộ. Cổng nộp hồ sơ ứng
+            viên chưa được triển khai.
+          </p>
+          <button className="button secondary" onClick={() => void logout()}>
+            Đăng xuất
+          </button>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <RecruitmentContext.Provider
       value={{
@@ -79,6 +100,7 @@ export function RecruitmentProvider({ children }: { children: ReactNode }) {
         roleName: user.roleName || "",
         accountId: user.accountId,
         canManage: user.roles.includes("HR_MANAGER"),
+        isInterviewer: user.roles.includes("INTERVIEWER"),
         isCandidate: user.roles.includes("CANDIDATE"),
         logout,
       }}
@@ -95,6 +117,7 @@ export function RecruitmentProvider({ children }: { children: ReactNode }) {
     </RecruitmentContext.Provider>
   );
 }
+
 function Login({ onLogin }: { onLogin: (user: Identity) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

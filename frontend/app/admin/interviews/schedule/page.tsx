@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Plus, Search, ChevronRight, CalendarDays } from "lucide-react";
+import { Plus, Search, Pencil, CalendarDays } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { useRecruitment } from "@/components/recruitment/provider";
 import {
@@ -16,13 +16,17 @@ import { dateLabel, timeLabel, today, detailHref } from "@/lib/recruitment";
 import type { Interview, PageResult } from "@/types/api";
 
 export default function InterviewSchedulePage() {
-  const { canManage } = useRecruitment();
+  const { canManage, isInterviewer, accountId } = useRecruitment();
   const [tab, setTab] = useState("upcoming");
   const [outcome, setOutcome] = useState("COMPLETED");
   const [query, setQuery] = useState("");
   const [date, setDate] = useState("");
   const [page, setPage] = useState(0);
   const [schedule, setSchedule] = useState(false);
+  const [editingInterview, setEditingInterview] = useState<Interview | null>(
+    null,
+  );
+
   const params = new URLSearchParams({
     page: String(page),
     size: "20",
@@ -34,14 +38,23 @@ export default function InterviewSchedulePage() {
           ? "UNSCHEDULED"
           : "SCHEDULED",
   });
+
+  if (isInterviewer && accountId) {
+    params.set("interviewerId", accountId);
+  }
+
   if (date) {
     params.set("from", date);
     params.set("to", date);
   } else if (tab === "today") {
     params.set("from", today());
     params.set("to", today());
-  } else if (tab === "upcoming") params.set("from", today());
+  } else if (tab === "upcoming") {
+    params.set("from", today());
+  }
+
   const result = useApi<PageResult<Interview>>(`admin/interviews?${params}`);
+
   return (
     <>
       <div className="page-heading">
@@ -52,14 +65,25 @@ export default function InterviewSchedulePage() {
           </h1>
           <p>Sắp xếp lịch hẹn và xem kết quả từng vòng phỏng vấn.</p>
         </div>
-        <button
-          className="button primary"
-          disabled={!canManage}
-          onClick={() => setSchedule(true)}
-        >
-          <Plus size={17} />
-          Lên lịch phỏng vấn
-        </button>
+        {canManage && (
+          <button className="button primary" onClick={() => setSchedule(true)}>
+            <Plus size={17} />
+            Lên lịch phỏng vấn
+          </button>
+        )}
+      </div>
+
+      <div className="schedule-overview">
+        <div>
+          <CalendarDays size={22} />
+          <span>
+            <strong>Lịch phỏng vấn</strong>
+            <small>{dateLabel(today())} · UTC+7</small>
+          </span>
+        </div>
+        <Link className="button secondary" href="/admin/interviews">
+          Xem quy trình Kanban
+        </Link>
       </div>
 
       <section className="panel schedule-panel">
@@ -157,54 +181,77 @@ export default function InterviewSchedulePage() {
                     <th>Người phỏng vấn</th>
                     <th>Trạng thái</th>
                     <th>
-                      <span className="sr-only">Chi tiết</span>
+                      <span className="sr-only">Chỉnh sửa lịch</span>
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {result.data.content.map((i, n) => (
-                    <tr key={detailHref(i.id)}>
-                      <td>
-                        <Link href={detailHref(i.id)} className="table-person">
-                          <Avatar name={i.candidate.name || "?"} index={n} />
-                          <span>
-                            <strong>{i.candidate.name || "Chưa có tên"}</strong>
-                            <small>{i.job.title}</small>
-                          </span>
-                        </Link>
-                      </td>
-                      <td>
-                        <strong className="time-value">
-                          {timeLabel(i.scheduledAt)}
-                        </strong>
-                        <small>
-                          {dateLabel(i.scheduledAt)} ·{" "}
-                          {i.method?.name || "Chưa chọn hình thức"}
-                        </small>
-                      </td>
-                      <td>
-                        <span className="stage-badge">{i.stage.name}</span>
-                      </td>
-                      <td>
-                        <span>{i.interviewer?.name || "Chưa phân công"}</span>
-                      </td>
-                      <td>
-                        <Status status={i.status} />
-                      </td>
-                      <td>
-                        <Link
-                          className="icon-button"
-                          href={detailHref(i.id)}
-                          aria-label={`Chi tiết phỏng vấn ${i.candidate.name}`}
-                        >
-                          <ChevronRight size={17} />
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                  {result.data.content.map((i, n) => {
+                    const closed =
+                      i.applicationStatus === "ACCEPTED" ||
+                      i.applicationStatus === "REJECTED";
+                    const isAssignedInterviewer =
+                      isInterviewer && i.interviewer?.id === accountId;
+                    const canEditSchedule =
+                      (canManage || isAssignedInterviewer) && !closed;
+
+                    return (
+                      <tr key={detailHref(i.id)}>
+                        <td>
+                          <Link
+                            href={detailHref(i.id)}
+                            className="table-person"
+                          >
+                            <Avatar name={i.candidate.name || "?"} index={n} />
+                            <span>
+                              <strong>
+                                {i.candidate.name || "Chưa có tên"}
+                              </strong>
+                              <small>{i.job.title}</small>
+                            </span>
+                          </Link>
+                        </td>
+                        <td>
+                          <strong className="time-value">
+                            {timeLabel(i.scheduledAt)}
+                          </strong>
+                          <small>
+                            {dateLabel(i.scheduledAt)} ·{" "}
+                            {i.method?.name || "Chưa chọn hình thức"}
+                          </small>
+                        </td>
+                        <td>
+                          <span className="stage-badge">{i.stage.name}</span>
+                        </td>
+                        <td>
+                          <span>{i.interviewer?.name || "Chưa phân công"}</span>
+                        </td>
+                        <td>
+                          <Status status={i.status} />
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            disabled={!canEditSchedule}
+                            onClick={() => setEditingInterview(i)}
+                            title={
+                              canEditSchedule
+                                ? "Chỉnh sửa lịch phỏng vấn"
+                                : "Không thể chỉnh sửa lịch phỏng vấn này"
+                            }
+                            aria-label={`Chỉnh sửa lịch phỏng vấn ${i.candidate.name || ""}`}
+                          >
+                            <Pencil size={15} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
+
             {!result.data.totalElements && (
               <Empty>Không có buổi phỏng vấn phù hợp.</Empty>
             )}
@@ -217,7 +264,14 @@ export default function InterviewSchedulePage() {
           </>
         )}
       </section>
+
       {schedule && <ScheduleForm onClose={() => setSchedule(false)} />}
+      {editingInterview && (
+        <ScheduleForm
+          interview={editingInterview}
+          onClose={() => setEditingInterview(null)}
+        />
+      )}
     </>
   );
 }

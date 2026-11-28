@@ -124,7 +124,11 @@ function DetailContent({ detail }: { detail: Detail }) {
       notify("Đã chuyển vòng.");
       router.push(detailHref(updated.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không thể chuyển ứng viên sang vòng tiếp theo.");
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Không thể chuyển ứng viên sang vòng tiếp theo.",
+      );
       throw e;
     } finally {
       setBusy(false);

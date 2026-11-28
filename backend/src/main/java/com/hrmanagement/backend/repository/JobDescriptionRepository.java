@@ -10,9 +10,11 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import com.hrmanagement.backend.entity.JobDescription;
 import com.hrmanagement.backend.entity.enums.JobStatus;
 
-public interface JobDescriptionRepository extends JpaRepository<JobDescription, UUID>, JpaSpecificationExecutor<JobDescription> {
+public interface JobDescriptionRepository
+        extends JpaRepository<JobDescription, UUID>, JpaSpecificationExecutor<JobDescription> {
     Optional<JobDescription> findByJdIdAndJdStatus(UUID id, JobStatus status);
 
     long countByJdStatus(JobStatus status);
+
     List<JobDescription> findAllByOrderByJdTitleAscJdIdAsc();
 }

@@ -25,6 +25,8 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID>,
 
     long countByAppStatus(ApplicationStatus appStatus);
 
+    long countByJobDescription_JdIdAndAppStatus(UUID jdId, ApplicationStatus appStatus);
+    
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Application a where a.appId = :appId")
     Optional<Application> findLockedById(@Param("appId") UUID appId);
@@ -39,3 +41,5 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID>,
 
     List<Application> findByCandidate_CandId(UUID candId);
 }
+
+
