@@ -61,11 +61,9 @@ export default function JobDetailPage() {
         job.data && (
           <>
             <div className="career-detail-heading">
-              <p className="career-context">
-                {job.data.department || "Tuyển dụng"}
-              </p>
               <h1>{job.data.title}</h1>
-              <p>
+              <p className="career-context">
+                {job.data.department || "Tuyển dụng"} &gt;{" "}
                 {job.data.major ||
                   "Xem yêu cầu vị trí và thông tin ứng tuyển bên dưới."}
               </p>

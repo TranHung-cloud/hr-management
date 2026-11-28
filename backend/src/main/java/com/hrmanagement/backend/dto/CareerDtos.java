@@ -27,10 +27,15 @@ public final class CareerDtos {
         @NotBlank @Size(min=8,max=72) private String accPassword;
         @NotNull private Boolean accIsMale;
         @NotNull @Past @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) private LocalDate accDob;
-        @NotBlank @Size(max=25) private String accPhone;
+        @NotBlank @Size(min=8, max=25) @Pattern(regexp="[+0-9() .-]{8,25}") private String accPhone;
         @NotNull @Min(0) @Max(80) private Integer candExpYear;
         @Size(max=255) private String candMajor;
         private UUID dtId;
         @NotNull private MultipartFile cv;
+
+        @AssertTrue(message = "Bạn phải trên 18 tuổi để tạo hồ sơ.")
+        public boolean isOlderThan18() {
+            return accDob != null && accDob.isBefore(LocalDate.now().minusYears(18));
+        }
     }
 }

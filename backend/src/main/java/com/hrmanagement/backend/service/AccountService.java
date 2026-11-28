@@ -1,10 +1,6 @@
 package com.hrmanagement.backend.service;
 
 import java.security.SecureRandom;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -24,7 +20,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.hrmanagement.backend.dto.AccountViewDTO;
 import com.hrmanagement.backend.dto.AccountViewDetailDTO;
@@ -66,6 +61,7 @@ public class AccountService {
     private final SkillRepository skillRepository;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher eventPublisher;
+    private final CandidateCvStorage candidateCvStorage;
 
     @Transactional(readOnly = true)
     public Page<AccountViewDTO> getAccountsPage(
@@ -190,8 +186,8 @@ public class AccountService {
 
         // 2. Tạo và lưu Candidate
         Candidate candidate = new Candidate();
-        candidate.setCandCvPath(storeCandidateCv(dto.getCandCv()));
         candidate.setAccount(savedAccount);
+        candidate.setCandCvPath(candidateCvStorage.save(savedAccount.getAccId(), dto.getCandCv()));
         candidate.setCandExpYear(dto.getCandExpYear());
 
         if (dto.getDtId() != null) {
@@ -351,9 +347,9 @@ public class AccountService {
 
         candidate.setCandExpYear(dto.getCandExpYear());
         if (dto.getCandCv() != null && !dto.getCandCv().isEmpty()) {
-            validateCandidateCv(dto.getCandCv());
-            deleteCandidateCv(candidate.getCandCvPath());
-            candidate.setCandCvPath(storeCandidateCv(dto.getCandCv()));
+            String oldCvPath = candidate.getCandCvPath();
+            candidate.setCandCvPath(candidateCvStorage.save(currentAccount.getAccId(), dto.getCandCv()));
+            candidateCvStorage.removeOldAfterCommit(currentAccount.getAccId(), oldCvPath);
         }
         candidate.setCandMajor(dto.getCandMajor());
 
@@ -368,65 +364,6 @@ public class AccountService {
 
         accountRepository.save(currentAccount);
         candidateRepository.save(candidate);
-    }
-
-    private String storeCandidateCv(MultipartFile cv) {
-        validateCandidateCv(cv);
-        try {
-            byte[] content = cv.getBytes();
-            Path uploadsDirectory = Paths.get("frontend", "public", "uploads", "cv");
-            Path workingDirectory = Paths.get("").toAbsolutePath();
-            if (workingDirectory.getFileName() != null
-                    && workingDirectory.getFileName().toString().equals("backend")) {
-                uploadsDirectory = Paths.get("..", "frontend", "public", "uploads", "cv");
-            }
-            Files.createDirectories(uploadsDirectory);
-            String filename = UUID.randomUUID() + ".pdf";
-            Files.write(uploadsDirectory.resolve(filename), content);
-            return "/uploads/cv/" + filename;
-        } catch (IOException e) {
-            throw new IllegalStateException("Không thể lưu file CV", e);
-        }
-    }
-
-    private void validateCandidateCv(MultipartFile cv) {
-        if (cv == null || cv.isEmpty()) {
-            throw new IllegalArgumentException("CV PDF là bắt buộc");
-        }
-        String originalFilename = cv.getOriginalFilename();
-        if (originalFilename == null || !originalFilename.toLowerCase().endsWith(".pdf")) {
-            throw new IllegalArgumentException("CV phải là file PDF");
-        }
-        try {
-            byte[] content = cv.getBytes();
-            if (content.length < 5 || content[0] != '%' || content[1] != 'P'
-                    || content[2] != 'D' || content[3] != 'F' || content[4] != '-') {
-                throw new IllegalArgumentException("Nội dung CV không phải file PDF hợp lệ");
-            }
-        } catch (IOException e) {
-            throw new IllegalStateException("Không thể đọc file CV", e);
-        }
-    }
-
-    private void deleteCandidateCv(String cvPath) {
-        if (cvPath == null || !cvPath.startsWith("/uploads/cv/")) {
-            return;
-        }
-        String filename = cvPath.substring("/uploads/cv/".length());
-        if (filename.isBlank() || filename.contains("/") || filename.contains("\\")) {
-            return;
-        }
-        Path uploadsDirectory = Paths.get("frontend", "public", "uploads", "cv");
-        Path workingDirectory = Paths.get("").toAbsolutePath();
-        if (workingDirectory.getFileName() != null
-                && workingDirectory.getFileName().toString().equals("backend")) {
-            uploadsDirectory = Paths.get("..", "frontend", "public", "uploads", "cv");
-        }
-        try {
-            Files.deleteIfExists(uploadsDirectory.resolve(filename));
-        } catch (IOException e) {
-            throw new IllegalStateException("Không thể xóa CV cũ", e);
-        }
     }
 
     @PreAuthorize("hasAnyRole('HR_MANAGER', 'RECRUITER', 'INTERVIEWER')")

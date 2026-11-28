@@ -31,14 +31,14 @@ export function StageTransition({
     try {
       await onConfirm();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không chuyển được vòng.");
+      setError(e instanceof Error ? e.message : "Không thể chuyển ứng viên sang vòng tiếp theo.");
     } finally {
       pending.current = false;
       setBusy(false);
     }
   }
   return (
-    <Modal title="Xác nhận chuyển vòng" onClose={close}>
+    <Modal title="Xác nhận chuyển ứng viên" onClose={close}>
       <div className="schedule-form">
         <p>
           Chuyển hồ sơ sang <strong>{stageName}</strong>. Các buổi phỏng vấn
@@ -69,7 +69,7 @@ export function StageTransition({
             disabled={busy || !ready}
             onClick={() => void confirm()}
           >
-            {busy ? "Đang lưu…" : "Xác nhận chuyển vòng"}
+            {busy ? "Đang lưu…" : "Xác nhận chuyển ứng viên"}
           </button>
         </div>
       </div>

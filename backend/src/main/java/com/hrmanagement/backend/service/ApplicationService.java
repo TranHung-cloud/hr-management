@@ -1,20 +1,12 @@
 package com.hrmanagement.backend.service;
 
-import com.hrmanagement.backend.notification.event.ApplicationAcceptedEvent;
-import com.hrmanagement.backend.notification.event.ApplicationRejectedEvent;
-import com.hrmanagement.backend.repository.ApplicationRepository;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
-import com.hrmanagement.backend.entity.Account;
-import com.hrmanagement.backend.entity.Application;
-import com.hrmanagement.backend.entity.JobDescription;
 import com.hrmanagement.backend.entity.enums.ApplicationStatus;
 
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -22,9 +14,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ApplicationService {
 
-        private final ApplicationRepository applicationRepository;
-        private final AccountService accountService;
-        private final ApplicationEventPublisher eventPublisher;
+        private final ApplicationDecisionService decisions;
 
         @Transactional
         public void acceptApplications(List<UUID> appIds, boolean offerAccepted) {

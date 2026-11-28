@@ -79,9 +79,9 @@
   .app-shell :is(.search-field input, .schedule-form input, .schedule-form select, .feedback-form textarea) { font-size: 16px; }
 }
 
-.decision-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.decision-actions { display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; justify-content:flex-end; }
 .application-decision-compact { margin-top:12px; }
-.application-decision-compact .decision-actions { justify-content:center; }
+.application-decision-compact .decision-actions { margin-left:0; justify-content:center; }
 .application-decision-compact .button { min-width:80px; min-height:44px; }
 .application-decision-compact .button { white-space:normal; padding:7px 9px; font-size:12px; }
 .app-shell .decision-confirmation p { font-size:14px; line-height:1.7; }
@@ -94,9 +94,11 @@
 .app-shell .salary-facts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; margin: 0 0 20px; }
 .app-shell .salary-facts dt { color: var(--muted, #68766f); font-size: 13px; margin-bottom: 6px; }
 .app-shell .salary-facts dd { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
-.app-shell .salary-form { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
-.app-shell .salary-form label { display: grid; gap: 7px; flex: 1; min-width: 180px; font-size: 14px; }
-.app-shell .salary-form input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #c6cec5; border-radius: 7px; background: #fff; font: inherit; }
+.app-shell .salary-form { display: grid; gap: 7px; }
+.app-shell .salary-form > label { font-size: 14px; }
+.app-shell .salary-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 12px; }
+.app-shell .salary-form input { box-sizing: border-box; width: 100%; height: 44px; padding: 10px 12px; border: 1px solid #c6cec5; border-radius: 7px; background: #fff; font: inherit; }
+.app-shell .salary-form .button { box-sizing: border-box; height: 44px; }
 .app-shell .salary-warning { color: #8a5921; line-height: 1.6; margin-top: 14px; }
 .app-shell .salary-compact { border: 1px solid #d8dfd5; border-radius: 8px; }
 .app-shell .salary-compact .salary-heading { padding: 16px 16px 0; }
@@ -106,7 +108,6 @@
 .app-shell .salary-compact .salary-facts { grid-template-columns: 1fr; gap: 12px; }
 @media (max-width: 700px) {
   .app-shell .salary-facts { grid-template-columns: 1fr; }
-  .app-shell .salary-form .button { width: 100%; }
 }
 .app-shell .workflow-notice { padding: 14px 16px; background: #fbf3e5; border: 1px solid #e6d3ae; border-radius: 8px; color: #664820; }
 .app-shell .workflow-notice h3 { margin: 0 0 8px; font-size: 15px; }

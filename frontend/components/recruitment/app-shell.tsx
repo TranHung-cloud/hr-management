@@ -105,10 +105,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <LayoutDashboard />
                 Dashboard
               </Link>
-              <div className="nav-item unavailable" title="Chưa triển khai">
+              <Link
+                className={`nav-item ${path === "/admin/jobs" ? "active" : ""}`}
+                href="/admin/jobs"
+                onClick={() => setOpen(false)}
+              >
                 <BriefcaseBusiness />
                 Tin tuyển dụng
-              </div>
+              </Link>
               <Link
                 className={`nav-item ${path === "/admin/interviews" ? "active" : ""}`}
                 href="/admin/interviews"
@@ -125,10 +129,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <CalendarDays />
                 Lịch & chi tiết phỏng vấn
               </Link>
-              <div className="nav-item unavailable" title="Chưa triển khai">
-                <UserRound />
-                Hồ sơ cá nhân
-              </div>
             </nav>
             <div className="nav-label admin-label">Quản trị</div>
             <Link

@@ -13,10 +13,12 @@ export function ApplicationDecision({
   applicationId,
   status,
   compact = false,
+  allowReopen = true,
 }: {
   applicationId: string;
   status: ApplicationStatus;
   compact?: boolean;
+  allowReopen?: boolean;
 }) {
   const { user } = useSession();
   const { canManage, refresh, notify } = useRecruitment();
@@ -122,7 +124,7 @@ export function ApplicationDecision({
               </button>
             </>
           )}
-          {closed && canReopen && (
+          {closed && canReopen && allowReopen && (
             <button
               type="button"
               className="button secondary"

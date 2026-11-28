@@ -152,9 +152,12 @@ export function SalaryNegotiation({
               onSubmit={save}
               key={data.proposedSalary ?? "empty"}
             >
-              <label>
+              <label htmlFor={`proposed-salary-${applicationId}`}>
                 Lương công ty đề xuất (VNĐ/tháng)
+              </label>
+              <div className="salary-controls">
                 <input
+                  id={`proposed-salary-${applicationId}`}
                   type="number"
                   name="proposedSalary"
                   min={1}
@@ -165,14 +168,14 @@ export function SalaryNegotiation({
                   onChange={() => onReady?.(null)}
                   disabled={busy || disabled}
                 />
-              </label>
-              <button
-                type="submit"
-                className="button secondary"
-                disabled={busy || disabled}
-              >
-                {busy ? "Đang lưu…" : "Lưu lương đề xuất"}
-              </button>
+                <button
+                  type="submit"
+                  className="button secondary"
+                  disabled={busy || disabled}
+                >
+                  {busy ? "Đang lưu…" : "Lưu lương đề xuất"}
+                </button>
+              </div>
             </form>
           )}
           {data.proposedSalary != null &&

@@ -1,0 +1,5 @@
+DB_USERNAME=postgres
+DB_PASSWORD=replace-me
+MAIL_USERNAME=replace-me@example.com
+MAIL_PASSWORD=replace-me
+SESSION_SECRET=replace-with-a-random-secret-at-least-32-characters

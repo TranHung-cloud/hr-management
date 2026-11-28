@@ -347,6 +347,9 @@ td small { display:flex; align-items:center; gap:4px; margin-top:4px; font-size:
 .next-step h3 { font-size:12px; }
 .next-step p { font-size:10px; color:#899677; margin-top:3px; }
 .next-step select { margin-left:auto; font-size:11px; padding:8px; }
+.decision-actions { display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; justify-content:flex-end; }
+.application-decision-compact { margin-top:12px; }
+.kanban-card .application-decision-compact .decision-actions { display:flex; width:100%; box-sizing:border-box; margin:0; justify-content:center; }
 .not-found { padding:50px; text-align:center; }
 .not-found p { margin:15px 0 25px; }
 .modal { width:520px; max-width:calc(100vw - 32px); max-height:calc(100dvh - 48px); padding:0; border:1px solid #dce4d4; border-radius:11px; background:#fffefa; color:var(--ink); box-shadow:0 24px 90px #23392c30; margin:auto; }

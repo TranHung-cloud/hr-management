@@ -27,9 +27,7 @@ const RecruitmentContext = createContext<{
   logout: () => Promise<void>;
 } | null>(null);
 export function RecruitmentProvider({ children }: { children: ReactNode }) {
-  const { user, ready, logout } = useSession();
-  const router = useRouter();
-  const pathname = usePathname();
+  const [user, setUser] = useState<Identity | null | undefined>(undefined);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState("");
   useEffect(() => {

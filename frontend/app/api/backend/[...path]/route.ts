@@ -9,6 +9,9 @@ function allowed(method: string, path: string) {
   if (method === "GET") {
     return /^(dashboard|lookups|pipeline|applications|interviews|accounts|accounts\/skills|roles|departments|degree-types)$/.test(path)
       || /^admin\/(accounts|dashboard|pipeline|interviews|lookups|candidates)$/.test(path)
+      || new RegExp(`^admin/applications/${uuid}/workflow$`).test(path)
+      || new RegExp(`^admin/applications/${uuid}/salary$`).test(path)
+      || new RegExp(`^admin/interviews/${uuid}/${uuid}$`).test(path)
       || new RegExp(`^admin/accounts/${uuid}$`).test(path)
       || new RegExp(`^admin/candidates/${uuid}$`).test(path)
       || new RegExp(`^interviews/${uuid}/${uuid}/${uuid}$`).test(path);
@@ -24,8 +27,10 @@ function allowed(method: string, path: string) {
     path === "accounts/update"
     || path === "accounts/update-candidate"
     || path === "accounts/change-password"
-    || new RegExp(`^interviews/${uuid}/${uuid}/${uuid}/(schedule|feedback)$`).test(path)
+    || new RegExp(`^admin/interviews/${uuid}/${uuid}/(schedule|feedback)$`).test(path)
     || new RegExp(`^applications/${uuid}/${uuid}/status$`).test(path)
+    || new RegExp(`^admin/applications/${uuid}/status$`).test(path)
+    || new RegExp(`^admin/applications/${uuid}/salary$`).test(path)
   );
 }
 

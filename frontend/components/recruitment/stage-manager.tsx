@@ -86,7 +86,7 @@ export function StageManager({ onClose }: { onClose: () => void }) {
                 <thead>
                   <tr>
                     <th>Thứ tự</th>
-                    <th>Tên vòng</th>
+                    <th>Tên vòng tuyển dụng</th>
                     <th>Thao tác</th>
                   </tr>
                 </thead>
@@ -181,7 +181,7 @@ export function StageManager({ onClose }: { onClose: () => void }) {
                   {editing ? "Sửa vòng phỏng vấn" : "Thêm vòng phỏng vấn"}
                 </h3>
                 <label>
-                  Tên vòng
+                  Tên vòng tuyển dụng
                   <input
                     ref={nameInput}
                     name="name"
@@ -223,7 +223,7 @@ export function StageManager({ onClose }: { onClose: () => void }) {
                       ? "Đang lưu…"
                       : editing
                         ? "Lưu thay đổi"
-                        : "Thêm vòng"}
+                        : "Thêm vòng tuyển dụng"}
                   </button>
                 </div>
               </form>

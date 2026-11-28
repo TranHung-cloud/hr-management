@@ -37,7 +37,7 @@ export function WorkflowReview({
           <div className="workflow-notice" role="note">
             <h3>
               Cần kiểm tra trước khi{" "}
-              {targetStageId ? "chuyển vòng" : "chốt tuyển"}
+              {targetStageId ? "chuyển ứng viên sang vòng tiếp theo" : "chốt kết quả tuyển dụng"}
             </h3>
             <ul>
               {warnings.map((w) => (
@@ -53,7 +53,7 @@ export function WorkflowReview({
           <p className="muted">
             {targetStageId
               ? "Không có cảnh báo về các vòng trước hoặc vòng bị bỏ qua."
-              : "Các buổi đã ghi nhận đều có kết quả và nhận xét. Hãy đối chiếu đánh giá trước khi chốt tuyển."}
+              : "Các buổi đã ghi nhận đều có kết quả và nhận xét. Hãy đối chiếu đánh giá trước khi chốt kết quả tuyển dụng."}
           </p>
         ))}
     </section>

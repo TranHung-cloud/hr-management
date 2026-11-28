@@ -81,7 +81,7 @@ export default function PipelinePage() {
       refresh();
       notify("Đã chuyển vòng phỏng vấn.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không chuyển được vòng.");
+      setError(e instanceof Error ? e.message : "Không thể chuyển ứng viên sang vòng tiếp theo.");
       throw e;
     } finally {
       setBusy(false);
@@ -96,7 +96,7 @@ export default function PipelinePage() {
           <h1>
             Mỗi ứng viên, một hành trình<span className="heading-dot">.</span>
           </h1>
-          <p>Chuyển vòng giữ lại các buổi phỏng vấn trước đó.</p>
+          <p>Chuyển ứng viên sang vòng tiếp theo; lịch sử các vòng trước vẫn được lưu.</p>
         </div>
         <button
           className="button primary"
@@ -210,9 +210,11 @@ export default function PipelinePage() {
                           }}
                           onDragEnd={() => setDragging(null)}
                         >
-                          <div className="card-topline">
-                            <GripVertical size={15} />
-                          </div>
+                          {!closed && (
+                            <div className="card-topline">
+                              <GripVertical size={15} />
+                            </div>
+                          )}
                           <div className="card-person">
                             <Avatar
                               name={a.candidate.name || "?"}
@@ -241,8 +243,10 @@ export default function PipelinePage() {
                               {a.candidate.email}
                             </a>
                           )}
-                          <p className="muted">{applicationLabels[a.status]}</p>
-                          {i && (
+                          {!closed && (
+                            <p className="muted">{applicationLabels[a.status]}</p>
+                          )}
+                          {i && !closed && (
                             <>
                               <Status status={i.status} />
                               <div className="card-schedule">
@@ -273,33 +277,36 @@ export default function PipelinePage() {
                             applicationId={a.applicationId}
                             status={a.status}
                             compact
+                            allowReopen={a.status !== "ACCEPTED"}
                           />
-                          <label className="move-control">
-                            <span>Giai đoạn</span>
-                            <select
-                              aria-label={`Chuyển giai đoạn ${a.candidate.name}`}
-                              value={i?.stage.id || ""}
-                              disabled={busy || closed || !canManage}
-                              onChange={(e) => void move(key, e.target.value)}
-                            >
-                              <option value="" disabled>
-                                Chọn vòng
-                              </option>
-                              {lookups.data!.stages.map((s) => (
-                                <option
-                                  key={s.id}
-                                  value={s.id}
-                                  disabled={
-                                    s.order === null ||
-                                    (s.order ?? -Infinity) <
-                                      (i?.stage.order ?? -Infinity)
-                                  }
-                                >
-                                  {s.name}
+                          {!closed && (
+                            <label className="move-control">
+                              <span>Giai đoạn</span>
+                              <select
+                                aria-label={`Chuyển giai đoạn ${a.candidate.name}`}
+                                value={i?.stage.id || ""}
+                                disabled={busy || !canManage}
+                                onChange={(e) => void move(key, e.target.value)}
+                              >
+                                <option value="" disabled>
+                                  Chọn vòng
                                 </option>
-                              ))}
-                            </select>
-                          </label>
+                                {lookups.data!.stages.map((s) => (
+                                  <option
+                                    key={s.id}
+                                    value={s.id}
+                                    disabled={
+                                      s.order === null ||
+                                      (s.order ?? -Infinity) <
+                                        (i?.stage.order ?? -Infinity)
+                                    }
+                                  >
+                                    {s.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
                         </article>
                       );
                     })}

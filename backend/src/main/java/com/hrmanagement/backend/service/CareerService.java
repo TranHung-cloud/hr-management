@@ -168,13 +168,8 @@ public class CareerService {
         dto.setCandExpYear(input.getCandExpYear());
         dto.setCandMajor(input.getCandMajor());
         dto.setDtId(input.getDtId());
-        dto.setCandCvPath("/pending");
+        dto.setCandCv(input.getCv());
         accountService.createCandidateAccount(dto);
-        var matches = accounts.findByAccEmailIgnoreCase(email);
-        if (matches.size() != 1)
-            throw bad("Email đã tồn tại.");
-        Account a = matches.getFirst();
-        candidate(a.getAccId()).setCandCvPath(cv.save(a.getAccId(), input.getCv()));
     }
 
     private ResponseStatusException bad(String message) {
