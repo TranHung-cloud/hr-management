@@ -7,19 +7,11 @@ function allowed(method: string, path: string) {
   if (path === "admin/interview-stages") return method === "GET" || method === "POST";
   if (new RegExp(`^admin/interview-stages/${uuid}$`).test(path)) return method === "PUT" || method === "DELETE";
   if (method === "GET") {
-<<<<<<< HEAD
     return /^(dashboard|lookups|pipeline|applications|interviews|accounts|accounts\/skills|roles|departments|degree-types)$/.test(path)
       || /^admin\/(accounts|dashboard|pipeline|interviews|lookups|candidates)$/.test(path)
       || new RegExp(`^admin/accounts/${uuid}$`).test(path)
       || new RegExp(`^admin/candidates/${uuid}$`).test(path)
       || new RegExp(`^interviews/${uuid}/${uuid}/${uuid}$`).test(path);
-=======
-    return /^(dashboard|lookups|pipeline|applications|interviews|accounts|roles|departments)$/.test(path)
-      || /^admin\/(accounts|applications|dashboard|pipeline|interviews|lookups)$/.test(path)
-      || new RegExp(`^admin/applications/${uuid}/(salary|workflow)$`).test(path)
-      || new RegExp(`^admin/accounts/${uuid}$`).test(path)
-      || new RegExp(`^admin/interviews/${uuid}/${uuid}$`).test(path);
->>>>>>> origin/Dat
   }
 
   if (method === "POST") {
@@ -29,16 +21,11 @@ function allowed(method: string, path: string) {
   }
 
   return method === "PUT" && (
-<<<<<<< HEAD
     path === "accounts/update"
     || path === "accounts/update-candidate"
     || path === "accounts/change-password"
     || new RegExp(`^interviews/${uuid}/${uuid}/${uuid}/(schedule|feedback)$`).test(path)
     || new RegExp(`^applications/${uuid}/${uuid}/status$`).test(path)
-=======
-    new RegExp(`^admin/interviews/${uuid}/${uuid}/(schedule|feedback)$`).test(path)
-    || new RegExp(`^admin/applications/${uuid}/(status|salary)$`).test(path)
->>>>>>> origin/Dat
   );
 }
 
