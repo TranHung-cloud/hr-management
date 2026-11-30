@@ -10,5 +10,5 @@ export interface Interview { id: InterviewKey; candidate: Candidate; job: Job; s
 export interface Application { applicationId: string; candidateId: string; jobId: string; candidate: Candidate; job: Job; status: ApplicationStatus; currentInterview: Interview | null }
 export interface Lookups { stages: Stage[]; methods: Option[]; interviewers: InterviewerOption[]; jobs: Job[] }
 export interface PageResult<T> { content: T[]; totalElements: number; page: number; size: number }
-export interface Detail { interview: Interview; rounds: Interview[] }
+export interface Detail { application: Application; interview: Interview | null; rounds: Interview[] }
 export interface Dashboard { openJobs: number; totalApplications: number; totalCandidates: number; acceptedApplications: number; interviewsToday: number; upcomingInterviews: number; stages: { stageId: string | null; name: string; count: number }[]; applicationsWithoutStage: number; dailyInterviews: { date: string; count: number }[] }

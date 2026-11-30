@@ -33,7 +33,7 @@ public class ApplicationSalaryService {
         var app = applications.findLockedById(id).orElseThrow(() -> missing());
         decisions.requireManagementAccess(app);
         if (app.getAppStatus() != ApplicationStatus.SUBMITTED)
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Hồ sơ đã chốt. Trưởng phòng nhân sự cần mở lại trước khi sửa lương.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Hồ sơ đã chốt. Không thể sửa lương đề xuất.");
         app.setAppProposalSal(proposedSalary);
         return view(applications.saveAndFlush(app));
     }

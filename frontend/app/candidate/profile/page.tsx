@@ -20,7 +20,6 @@ export default function ProfilePage() {
       <div className="career-page-intro">
         <p className="career-context">Tài khoản ứng viên</p>
         <h1>Hồ sơ của tôi</h1>
-        <p>Thông tin và CV dùng chung khi bạn ứng tuyển.</p>
       </div>
       {profile.loading && (
         <p className="career-loading" role="status">
@@ -66,7 +65,7 @@ export default function ProfilePage() {
             </dl>
           </section>
           <section className="career-block career-cv-panel">
-            <h2>CV dùng chung</h2>
+            <h2>CV</h2>
             <div className="career-current-cv">
               <FileText size={29} />
               <span>
@@ -140,10 +139,7 @@ export default function ProfilePage() {
                 />
               </label>
               <p className="career-muted">File PDF, tối đa 5 MB.</p>
-              <p className="career-cv-warning">
-                CV được dùng chung cho các lần ứng tuyển. Khi thay CV, hồ sơ đã
-                nộp cũng hiển thị CV mới.
-              </p>
+             
               {error && (
                 <p className="career-error" role="alert">
                   {error}

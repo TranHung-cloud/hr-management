@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { api, useApi } from "@/hooks/use-api";
 import { useRecruitment } from "./provider";
-import { StageTransition } from "./stage-transition";
 import { Empty, LoadState, Modal } from "./shared";
 import { today, interviewPath } from "@/lib/recruitment";
 import type {
@@ -16,9 +15,11 @@ import type {
 export function ScheduleForm({
   onClose,
   interview,
+  application,
 }: {
   onClose: () => void;
   interview?: Interview;
+  application?: Application;
 }) {
   const { refresh, notify, isInterviewer, accountId } = useRecruitment();
   const [query, setQuery] = useState("");
@@ -34,20 +35,20 @@ export function ScheduleForm({
 
   const lookups = useApi<Lookups>("admin/lookups");
   const applications = useApi<PageResult<Application>>(
-    interview
+    interview || application
       ? null
       : `admin/pipeline?status=SUBMITTED&page=0&size=20&query=${encodeURIComponent(query)}`,
   );
   const [allStatuses, setAllStatuses] = useState(false);
   const submitted = useApi<PageResult<Application>>(
-    !interview && allStatuses
+    !interview && !application && allStatuses
       ? `admin/pipeline?page=0&size=20&query=${encodeURIComponent(query)}`
       : null,
   );
 
   const source = allStatuses ? submitted : applications;
-  const rows = source.data?.content || [];
-  const selected =
+  const rows = application ? [application] : source.data?.content || [];
+  const selected = application ||
     rows.find((a) => `${a.candidateId}_${a.jobId}` === selectedKey) || rows[0];
   const current = interview || selected?.currentInterview;
   const stages = lookups.data?.stages || [];
@@ -135,7 +136,7 @@ export function ScheduleForm({
                 methodId: data.get("method"),
               };
               await api(
-                `applications/${selected.candidateId}/${selected.jobId}/interviews`,
+                `admin/applications/${selected.applicationId}/interviews`,
                 {
                   method: "POST",
                   body: JSON.stringify({
@@ -166,7 +167,7 @@ export function ScheduleForm({
       >
         <p className="muted">Lịch được lưu theo giờ Việt Nam (UTC+7).</p>
 
-        {!interview && (
+        {!interview && !application && (
           <>
             <label>
               Tìm hồ sơ
@@ -228,9 +229,9 @@ export function ScheduleForm({
           </>
         )}
 
-        {interview && (
+        {(interview || application) && (
           <p>
-            <strong>{interview.candidate.name}</strong> · {interview.job.title}
+            <strong>{(interview || application)!.candidate.name}</strong> · {(interview || application)!.job.title}
           </p>
         )}
 

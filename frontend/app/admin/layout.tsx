@@ -1,3 +1,4 @@
+import "./admin-type.css";
 import { Suspense } from "react";
 import { AppShell } from "@/components/recruitment/app-shell";
 import { RecruitmentProvider } from "@/components/recruitment/provider";

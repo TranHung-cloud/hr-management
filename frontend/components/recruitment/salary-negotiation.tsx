@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { api, useApi } from "@/hooks/use-api";
 import { useRecruitment } from "@/components/recruitment/provider";
 import { LoadState } from "@/components/recruitment/shared";
@@ -31,6 +31,8 @@ export function SalaryNegotiation({
   onSaved?: () => void;
   disabled?: boolean;
 }) {
+  const inputId = useId();
+  const helpId = `${inputId}-help`;
   const endpoint = `admin/applications/${applicationId}/salary`;
   const result = useApi<SalaryView>(endpoint);
   const { refresh, notify } = useRecruitment();
@@ -97,7 +99,7 @@ export function SalaryNegotiation({
           : "panel salary-negotiation"
       }
     >
-      <div className={compact ? "salary-heading" : "panel-heading"}>
+      <div className={compact ? "salary-heading" : "panel-heading salary-heading"}>
         <div>
           <h2>
             {hired
@@ -106,8 +108,8 @@ export function SalaryNegotiation({
                 ? "Xác nhận mức lương tuyển dụng"
                 : "Thương lượng lương"}
           </h2>
-          <p>Các mức lương tính theo gross, VNĐ/tháng (trước khấu trừ).</p>
         </div>
+        <span className="salary-unit">Gross · VNĐ/tháng</span>
       </div>
       <LoadState
         loading={result.loading}
@@ -118,16 +120,31 @@ export function SalaryNegotiation({
         <div className="salary-body">
           <dl className="salary-facts">
             <div>
+              <dt>Khung lương tin tuyển dụng</dt>
+              <dd className="salary-range">
+                {data.salaryMin != null && data.salaryMax != null ? (
+                  <>
+                    <span>{money(data.salaryMin)} –</span>
+                    <span>{money(data.salaryMax)}</span>
+                  </>
+                ) : (
+                  range
+                )}
+              </dd>
+            </div>
+            <div>
               <dt>Lương ứng viên mong muốn</dt>
               <dd>{money(data.expectedSalary)}</dd>
             </div>
             <div>
-              <dt>Khung lương tin tuyển dụng</dt>
-              <dd>{range}</dd>
-            </div>
-            <div>
               <dt>{hired ? "Lương đã thống nhất" : "Lương công ty đề xuất"}</dt>
-              <dd>
+              <dd
+                className={
+                  data.proposedSalary != null && data.proposedSalary > 0
+                    ? "salary-value-proposal"
+                    : "salary-unset"
+                }
+              >
                 {data.proposedSalary != null && data.proposedSalary > 0
                   ? money(data.proposedSalary)
                   : "Chưa đề xuất"}
@@ -135,9 +152,10 @@ export function SalaryNegotiation({
             </div>
           </dl>
           {!closed && (
-            <p className="muted">
-              Cập nhật mức công ty đề xuất trong lúc thương lượng. Trước khi bấm
-              Tuyển, hãy lưu mức lương cuối cùng hai bên đã đồng ý.
+            <p className="salary-help" id={helpId}>
+              {compact
+                ? "Lưu mức lương hai bên đã đồng ý trước khi xác nhận tuyển."
+                : "Cập nhật mức công ty đề xuất trong lúc thương lượng. Trước khi bấm Tuyển, hãy lưu mức lương cuối cùng hai bên đã đồng ý."}
             </p>
           )}
           {closed ? (
@@ -152,22 +170,28 @@ export function SalaryNegotiation({
               onSubmit={save}
               key={data.proposedSalary ?? "empty"}
             >
-              <label htmlFor={`proposed-salary-${applicationId}`}>
+              <label htmlFor={inputId}>
                 Lương công ty đề xuất (VNĐ/tháng)
               </label>
               <div className="salary-controls">
-                <input
-                  id={`proposed-salary-${applicationId}`}
-                  type="number"
-                  name="proposedSalary"
-                  min={1}
-                  max={2147483647}
-                  step={1}
-                  defaultValue={data.proposedSalary ?? ""}
-                  required
-                  onChange={() => onReady?.(null)}
-                  disabled={busy || disabled}
-                />
+                <div className="salary-input-wrap">
+                  <input
+                    id={inputId}
+                    type="number"
+                    name="proposedSalary"
+                    inputMode="numeric"
+                    placeholder="Nhập mức lương"
+                    aria-describedby={helpId}
+                    min={1}
+                    max={2147483647}
+                    step={1}
+                    defaultValue={data.proposedSalary ?? ""}
+                    required
+                    onChange={() => onReady?.(null)}
+                    disabled={busy || disabled}
+                  />
+                  <span aria-hidden="true">VNĐ</span>
+                </div>
                 <button
                   type="submit"
                   className="button secondary"
