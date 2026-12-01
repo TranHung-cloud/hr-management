@@ -30,6 +30,9 @@ public interface InterviewProcessRepository extends JpaRepository<InterviewProce
     @Query("select i from InterviewProcess i where i.application.candidate.candId = :candidate and i.application.appStatus = com.hrmanagement.backend.entity.enums.ApplicationStatus.SUBMITTED and i.ipStatus = com.hrmanagement.backend.entity.enums.InterviewProcessStatus.SCHEDULED and i.ipScheduledAt > :after and i.ipScheduledAt < :before")
     List<InterviewProcess> findCandidateConflicting(@Param("candidate") UUID candidate, @Param("after") LocalDateTime after, @Param("before") LocalDateTime before);
 
+    @Query("select i from InterviewProcess i where i.application.candidate.candId = :candidate and i.application.appStatus = com.hrmanagement.backend.entity.enums.ApplicationStatus.SUBMITTED and i.ipStatus = com.hrmanagement.backend.entity.enums.InterviewProcessStatus.SCHEDULED and i.ipScheduledAt > :after order by i.ipScheduledAt asc")
+    List<InterviewProcess> findUpcomingForCandidate(@Param("candidate") UUID candidate, @Param("after") LocalDateTime after);
+
     @Query("select distinct i.interviewStage.isId from InterviewProcess i")
     List<UUID> findUsedStageIds();
 

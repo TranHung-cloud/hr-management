@@ -5,11 +5,13 @@ import com.hrmanagement.backend.entity.*;
 import com.hrmanagement.backend.entity.enums.*;
 import com.hrmanagement.backend.entity.id.*;
 import com.hrmanagement.backend.mapper.RecruitmentMapper;
+import com.hrmanagement.backend.notification.event.InterviewScheduledEvent;
 import com.hrmanagement.backend.repository.*;
 import com.hrmanagement.backend.security.AppRole;
 import com.hrmanagement.backend.security.CustomUserDetails;
 import jakarta.persistence.criteria.JoinType;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -34,13 +36,14 @@ public class RecruitmentService {
     private final JobDescriptionRepository jobs;
     private final RecruitmentMapper mapper;
     private final ApplicationDecisionService decisions;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final long duration;
 
     public RecruitmentService(ApplicationRepository applications, InterviewProcessRepository interviews,
             InterviewStageRepository stages, InterviewMethodRepository methods, AccountRepository accounts,
             CandidateRepository candidates, JobDescriptionRepository jobs, RecruitmentMapper mapper,
-            ApplicationDecisionService decisions, Clock clock,
+            ApplicationDecisionService decisions, ApplicationEventPublisher eventPublisher, Clock clock,
             @Value("${app.interview-duration-minutes:60}") long duration) {
         if (duration <= 0)
             throw new IllegalArgumentException("Interview duration must be positive");
@@ -53,18 +56,46 @@ public class RecruitmentService {
         this.jobs = jobs;
         this.mapper = mapper;
         this.decisions = decisions;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
         this.duration = duration;
     }
 
     public Lookups lookups() {
+        return lookups(null, null);
+    }
+
+    public Lookups lookups(UUID jobId, UUID stageId) {
+        List<Account> staff = accounts.findStaff();
+        if (jobId != null && stageId != null) {
+            JobDescription job = jobs.findById(jobId).orElse(null);
+            InterviewStage stage = stages.findById(stageId).orElse(null);
+            staff = job == null || stage == null ? List.of()
+                    : staff.stream().filter(account -> eligibleInterviewer(account, job, stage)).toList();
+        }
         return new Lookups(
                 stages.findAllByOrderByIsOrderAscIsIdAsc().stream().filter(s -> !LegacyOutcomeStages.isOutcome(s))
                         .map(mapper::stage).toList(),
                 methods.findAll(Sort.by("imName", "imId")).stream().map(m -> new Option(m.getImId(), m.getImName()))
                         .toList(),
-                accounts.findStaff().stream().map(mapper::interviewer).toList(),
+                staff.stream().map(mapper::interviewer).toList(),
                 jobs.findAllByOrderByJdTitleAscJdIdAsc().stream().map(mapper::job).toList());
+    }
+
+    private boolean eligibleInterviewer(Account account, JobDescription job, InterviewStage stage) {
+        AppRole role = AppRole.fromRoleName(account.getRole().getRoleName());
+        if (isTechnicalStage(stage)) {
+            return role == AppRole.INTERVIEWER
+                    && job.getDepartment() != null
+                    && account.getDepartment() != null
+                    && job.getDepartment().getDepId().equals(account.getDepartment().getDepId());
+        }
+        return role == AppRole.RECRUITER || role == AppRole.HR_MANAGER;
+    }
+
+    private boolean isTechnicalStage(InterviewStage stage) {
+        String name = stage.getIsName() == null ? "" : stage.getIsName().toLowerCase(Locale.ROOT);
+        return name.contains("kỹ thuật") || name.contains("ky thuat") || name.contains("technical");
     }
 
     public PageResult<ApplicationView> pipeline(String query, UUID jobId, ApplicationStatus status, UUID stageId,
@@ -215,7 +246,7 @@ public class RecruitmentService {
             throw conflict("Quy trình chứa vòng chưa có thứ tự.");
         }
         if (rounds.stream().anyMatch(i -> i.getInterviewStage().getIsOrder() > stage.getIsOrder())) {
-            throw conflict("CDM hiện tại chỉ hỗ trợ tiến đến vòng tiếp theo, không lưu bước quay lại.");
+            throw conflict("Không thể lùi vòng phỏng vấn về trước các vòng đã diễn ra.");
         }
         if (rounds.stream().anyMatch(i -> !i.getInterviewStage().getIsId().equals(stage.getIsId())
                 && i.getInterviewStage().getIsOrder().equals(stage.getIsOrder()))) {
@@ -282,7 +313,16 @@ public class RecruitmentService {
         if (candidates.existsByAccount_AccId(interviewer.getAccId())) {
             throw bad("Tài khoản ứng viên không thể làm người phỏng vấn.");
         }
+        if (!eligibleInterviewer(interviewer, a.getJobDescription(), ip.getInterviewStage())) {
+            throw bad(isTechnicalStage(ip.getInterviewStage())
+                    ? "Vòng phỏng vấn kỹ thuật chỉ được phân công người phỏng vấn thuộc phòng ban của vị trí tuyển dụng."
+                    : "Vòng này chỉ được phân công HR hoặc Trưởng phòng nhân sự.");
+        }
         var method = methods.findById(request.methodId()).orElseThrow(() -> missing("Hình thức phỏng vấn"));
+        boolean scheduleChanged = ip.getIpStatus() != InterviewProcessStatus.SCHEDULED
+                || !Objects.equals(ip.getIpScheduledAt(), request.scheduledAt())
+                || ip.getInterviewer() == null || !ip.getInterviewer().getAccId().equals(interviewer.getAccId())
+                || ip.getInterviewMethod() == null || !ip.getInterviewMethod().getImId().equals(method.getImId());
         boolean overlaps = interviews
                 .findConflicting(interviewer.getAccId(), request.scheduledAt().minusMinutes(duration),
                         request.scheduledAt().plusMinutes(duration))
@@ -299,7 +339,19 @@ public class RecruitmentService {
         ip.setInterviewer(interviewer);
         ip.setInterviewMethod(method);
         ip.setIpStatus(InterviewProcessStatus.SCHEDULED);
-        return mapper.interview(interviews.saveAndFlush(ip));
+        InterviewProcess saved = interviews.saveAndFlush(ip);
+        if (scheduleChanged) {
+            Account candidateAccount = a.getCandidate().getAccount();
+            eventPublisher.publishEvent(new InterviewScheduledEvent(
+                    candidateAccount.getAccEmail(),
+                    candidateAccount.getAccName(),
+                    a.getJobDescription().getJdTitle(),
+                    ip.getInterviewStage().getIsName(),
+                    ip.getIpScheduledAt(),
+                    interviewer.getAccName(),
+                    method.getImName()));
+        }
+        return mapper.interview(saved);
     }
 
     @Transactional

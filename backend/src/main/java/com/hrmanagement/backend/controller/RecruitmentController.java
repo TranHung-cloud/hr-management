@@ -21,8 +21,9 @@ public class RecruitmentController {
     }
 
     @GetMapping("/lookups")
-    public Lookups lookups() {
-        return service.lookups();
+    public Lookups lookups(@RequestParam(required = false) UUID jobId,
+            @RequestParam(required = false) UUID stageId) {
+        return service.lookups(jobId, stageId);
     }
 
     @GetMapping("/dashboard")

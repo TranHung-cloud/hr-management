@@ -9,6 +9,7 @@ import com.hrmanagement.backend.notification.event.AdminAccountCreatedEvent;
 import com.hrmanagement.backend.notification.event.AdminPasswordResetEvent;
 import com.hrmanagement.backend.notification.event.ApplicationAcceptedEvent;
 import com.hrmanagement.backend.notification.event.ApplicationRejectedEvent;
+import com.hrmanagement.backend.notification.event.InterviewScheduledEvent;
 import com.hrmanagement.backend.notification.service.EmailService;
 
 import lombok.RequiredArgsConstructor;
@@ -52,5 +53,18 @@ public class EmailEventListener {
                 event.email(),
                 event.candidateName(),
                 event.jobTitle());
+    }
+
+    @Async("emailExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void handleInterviewScheduled(InterviewScheduledEvent event) {
+        emailService.sendInterviewScheduledEmail(
+                event.email(),
+                event.candidateName(),
+                event.jobTitle(),
+                event.stageName(),
+                event.scheduledAt(),
+                event.interviewerName(),
+                event.methodName());
     }
 }

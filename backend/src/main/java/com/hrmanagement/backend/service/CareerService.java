@@ -2,8 +2,10 @@ package com.hrmanagement.backend.service;
 
 import com.hrmanagement.backend.dto.CareerDtos.*;
 import com.hrmanagement.backend.dto.CandidateRegisterDTO;
+import com.hrmanagement.backend.dto.RecruitmentDtos.InterviewView;
 import com.hrmanagement.backend.entity.*;
 import com.hrmanagement.backend.entity.enums.*;
+import com.hrmanagement.backend.mapper.RecruitmentMapper;
 import com.hrmanagement.backend.repository.*;
 import com.hrmanagement.backend.security.CustomUserDetails;
 import jakarta.persistence.criteria.JoinType;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -29,6 +32,8 @@ public class CareerService {
     private final AccountRepository accounts;
     private final CandidateRepository candidates;
     private final ApplicationRepository applications;
+    private final InterviewProcessRepository interviews;
+    private final RecruitmentMapper recruitmentMapper;
     private final AccountService accountService;
     private final CandidateCvStorage cv;
 
@@ -99,6 +104,13 @@ public class CareerService {
                 c.getSkills() == null ? List.of()
                         : c.getSkills().stream().map(Skill::getSkillName).filter(Objects::nonNull).sorted().toList(),
                 hasCv, hasCv ? "CV.pdf" : null);
+    }
+
+    public List<InterviewView> upcomingInterviews(CustomUserDetails user) {
+        Candidate c = candidate(user.getAccId());
+        return interviews.findUpcomingForCandidate(c.getCandId(), LocalDateTime.now()).stream()
+                .map(recruitmentMapper::interview)
+                .toList();
     }
 
     public Resource download(CustomUserDetails user) {

@@ -27,6 +27,7 @@ public class CareerController {
     @GetMapping("/api/public/jobs/filters") public Filters filters() {return careers.filters();}
     @GetMapping("/api/public/jobs/{id}") public Job detail(@PathVariable UUID id) {return careers.detail(id);}
     @GetMapping("/api/candidate/profile") public Profile profile(@AuthenticationPrincipal CustomUserDetails user) {return careers.profile(user);}
+    @GetMapping("/api/candidate/interviews/upcoming") public java.util.List<com.hrmanagement.backend.dto.RecruitmentDtos.InterviewView> upcomingInterviews(@AuthenticationPrincipal CustomUserDetails user) {return careers.upcomingInterviews(user);}
     @GetMapping("/api/candidate/profile/cv") public ResponseEntity<Resource> cv(@AuthenticationPrincipal CustomUserDetails user) {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=CV.pdf")
             .header(HttpHeaders.CACHE_CONTROL,"private, no-store").header("X-Content-Type-Options","nosniff").body(careers.download(user));

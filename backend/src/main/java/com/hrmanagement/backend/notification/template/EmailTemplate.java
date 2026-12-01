@@ -1,9 +1,48 @@
 package com.hrmanagement.backend.notification.template;
 
 import org.springframework.stereotype.Component;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @Component
 public class EmailTemplate {
+
+    public String buildInterviewScheduledEmail(String candidateName, String jobTitle, String stageName,
+            LocalDateTime scheduledAt, String interviewerName, String methodName) {
+        String date = scheduledAt.format(DateTimeFormatter.ofPattern("dd/MM/yyyy '·' HH:mm"));
+        return """
+                <!DOCTYPE html>
+                <html><head><meta charset="UTF-8"><style>
+                body{font-family:Arial,sans-serif;background:#f4f6f9;color:#263238;padding:20px}
+                .box{max-width:600px;margin:auto;background:#fff;border-radius:8px;overflow:hidden}
+                .header{background:#326f65;color:#fff;padding:22px 28px}
+                .content{padding:26px 28px;line-height:1.7}
+                .details{background:#f3f7f4;border:1px solid #dfe8e1;border-radius:6px;padding:16px 20px}
+                .details p{margin:7px 0}.footer{background:#f1f5f9;color:#64748b;padding:15px;text-align:center;font-size:12px}
+                </style></head><body><div class="box">
+                <div class="header"><h2>Lịch phỏng vấn của bạn</h2></div>
+                <div class="content">
+                <p>Xin chào <strong>%s</strong>,</p>
+                <p>Chúng tôi đã sắp xếp lịch phỏng vấn cho hồ sơ ứng tuyển của bạn:</p>
+                <div class="details">
+                <p><strong>Vị trí:</strong> %s</p>
+                <p><strong>Vòng:</strong> %s</p>
+                <p><strong>Thời gian:</strong> %s (giờ Việt Nam, UTC+7)</p>
+                <p><strong>Người phỏng vấn:</strong> %s</p>
+                <p><strong>Hình thức:</strong> %s</p>
+                </div>
+                <p>Vui lòng có mặt đúng giờ. Nếu cần hỗ trợ, bạn có thể liên hệ bộ phận tuyển dụng.</p>
+                </div><div class="footer">Email tự động từ hệ thống HR Management. Vui lòng không phản hồi email này.</div>
+                </div></body></html>
+                """.formatted(escapeHtml(candidateName), escapeHtml(jobTitle), escapeHtml(stageName),
+                escapeHtml(date), escapeHtml(interviewerName), escapeHtml(methodName));
+    }
+
+    private String escapeHtml(String value) {
+        if (value == null || value.isBlank()) return "Chưa cập nhật";
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;").replace("'", "&#39;");
+    }
 
     public String buildAdminAccountCreatedEmail(String email, String rawPassword, String roleName) {
         return """

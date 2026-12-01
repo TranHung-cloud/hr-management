@@ -49,6 +49,10 @@ public class SecurityConfig {
                                                 // 1. Public API: Đăng nhập, đăng ký, tra cứu tin public
                                                 .requestMatchers("/api/auth/**", "/api/public/**", "/error").permitAll()
 
+                                                // Candidate portal endpoints expose only the authenticated candidate's data.
+                                                .requestMatchers("/api/candidate/**")
+                                                .hasRole(AppRole.CANDIDATE.name())
+
                                                 // 2. Tiền tố /api/admin/**: CANDIDATE tuyệt đối không được truy cập.
                                                 // Trưởng phòng nhân sự (HR_MANAGER) có quyền toàn bộ /api/admin/**
                                                 // RECRUITER và INTERVIEWER chỉ được vào các endpoint admin được phân

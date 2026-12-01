@@ -9,6 +9,7 @@ import com.hrmanagement.backend.notification.dto.EmailMessageDTO;
 import com.hrmanagement.backend.notification.template.EmailTemplate;
 
 import jakarta.mail.internet.MimeMessage;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -110,6 +111,19 @@ public class EmailService {
                                 .isHtml(true)
                                 .build();
 
+                sendEmail(message);
+        }
+
+        public void sendInterviewScheduledEmail(String recipientEmail, String candidateName, String jobTitle,
+                        String stageName, LocalDateTime scheduledAt, String interviewerName, String methodName) {
+                String htmlBody = emailTemplate.buildInterviewScheduledEmail(candidateName, jobTitle, stageName,
+                                scheduledAt, interviewerName, methodName);
+                EmailMessageDTO message = EmailMessageDTO.builder()
+                                .to(recipientEmail)
+                                .subject("[HR Management] Thông báo lịch phỏng vấn")
+                                .body(htmlBody)
+                                .isHtml(true)
+                                .build();
                 sendEmail(message);
         }
 }

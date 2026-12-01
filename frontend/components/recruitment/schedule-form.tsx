@@ -23,6 +23,7 @@ export function ScheduleForm({
   const { refresh, notify, isInterviewer, accountId } = useRecruitment();
   const [query, setQuery] = useState("");
   const [selectedKey, setSelectedKey] = useState("");
+  const [selectedStageId, setSelectedStageId] = useState("");
   const [status, setStatus] = useState<InterviewStatus>(
     interview?.status === "COMPLETED" || interview?.status === "REJECTED"
       ? interview.status
@@ -32,7 +33,6 @@ export function ScheduleForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const lookups = useApi<Lookups>("admin/lookups");
   const applications = useApi<PageResult<Application>>(
     interview
       ? null
@@ -50,6 +50,14 @@ export function ScheduleForm({
   const selected =
     rows.find((a) => `${a.candidateId}_${a.jobId}` === selectedKey) || rows[0];
   const current = interview || selected?.currentInterview;
+  const jobId = interview?.job.id || selected?.jobId || "";
+  const stageId =
+    interview?.id.stageId || selectedStageId || current?.stage.id || "";
+  const lookupPath =
+    jobId && stageId
+      ? `admin/lookups?jobId=${jobId}&stageId=${stageId}`
+      : "admin/lookups";
+  const lookups = useApi<Lookups>(lookupPath);
   const stages = lookups.data?.stages || [];
   const currentOrder = current?.stage.order ?? -Infinity;
 
@@ -135,7 +143,7 @@ export function ScheduleForm({
                 methodId: data.get("method"),
               };
               await api(
-                `applications/${selected.candidateId}/${selected.jobId}/interviews`,
+                `admin/applications/${selected.applicationId}/interviews`,
                 {
                   method: "POST",
                   body: JSON.stringify({
@@ -150,7 +158,7 @@ export function ScheduleForm({
             notify(
               interview
                 ? "Đã cập nhật lịch và trạng thái phỏng vấn."
-                : "Đã lưu lịch phỏng vấn vào database.",
+                : "Đã lưu lịch phỏng vấn.",
             );
             onClose();
           } catch (err) {
@@ -208,7 +216,10 @@ export function ScheduleForm({
                         ? `${selected.candidateId}_${selected.jobId}`
                         : ""
                     }
-                    onChange={(e) => setSelectedKey(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedKey(e.target.value);
+                      setSelectedStageId("");
+                    }}
                   >
                     {!rows.length && (
                       <option value="">Không có hồ sơ phù hợp</option>
@@ -248,7 +259,8 @@ export function ScheduleForm({
                 name="stage"
                 required
                 disabled={!!interview}
-                defaultValue={current?.stage.id || ""}
+                value={stageId}
+                onChange={(e) => setSelectedStageId(e.target.value)}
               >
                 <option value="" disabled>
                   Chọn vòng phỏng vấn
@@ -306,6 +318,13 @@ export function ScheduleForm({
                   </option>
                 ))}
               </select>
+              {!lookups.data.interviewers.length && (
+                <small className="muted">
+                  {stageId
+                    ? "Không có người phỏng vấn phù hợp với vòng và phòng ban này."
+                    : "Chọn hồ sơ và vòng phỏng vấn trước."}
+                </small>
+              )}
             </label>
 
             <label>
