@@ -52,12 +52,6 @@ public class AdminJobController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/close")
-    public ResponseEntity<Void> closeJobs(@RequestBody List<UUID> jdIds) {
-        jobService.closeJobs(jdIds);
-        return ResponseEntity.noContent().build();
-    }
-
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteJob(@PathVariable UUID id) {
         jobService.deleteJob(id);
