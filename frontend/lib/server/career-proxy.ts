@@ -45,7 +45,11 @@ export async function careerProxy(request: Request, namespace: "public" | "candi
     const response = await fetch(url, { method: request.method, headers, body, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20000) });
     const outgoing = new Headers({ "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
     outgoing.set("Content-Type", response.headers.get("content-type") || "application/json");
-    if (response.headers.has("content-disposition")) outgoing.set("Content-Disposition", response.headers.get("content-disposition")!);
+    if (namespace === "candidate" && path === "profile/cv") {
+      outgoing.set("Content-Disposition", 'inline; filename="CV.pdf"');
+    } else if (response.headers.has("content-disposition")) {
+      outgoing.set("Content-Disposition", response.headers.get("content-disposition")!);
+    }
     return new Response(response.body, { status: response.status, headers: outgoing });
   } catch (error) {
     return error instanceof Error && error.message === "too-large" ? problem(413, "Yêu cầu quá lớn. CV tối đa 5 MB.") : problem(502, "Không kết nối được hệ thống tuyển dụng. Vui lòng thử lại.");
