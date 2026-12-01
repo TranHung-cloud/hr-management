@@ -395,7 +395,7 @@ public class AccountService {
                     candidate.getSkills() != null
                             ? candidate.getSkills().stream().map(Skill::getSkillName).toList()
                             : new ArrayList<>(),
-                    candidate.getDt().getDtName(),
+                    candidate.getDt() != null ? candidate.getDt().getDtName() : null,
                     account.getAccStatus());
         } else {
             String depName = account.getDepartment() != null
