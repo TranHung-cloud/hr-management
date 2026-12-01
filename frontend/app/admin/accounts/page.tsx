@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, use } from "react";
+import { useState, useMemo } from "react";
 import {
   Search,
   Lock,
@@ -27,7 +27,6 @@ import { AccountModal } from "@/components/account-modal";
 import { formatPhone } from "@/lib/formatPhone";
 import { useRoles } from "@/hooks/use-roles";
 import { useDepartments } from "@/hooks/use-deparments";
-import { get } from "http";
 
 export default function AccountsPage() {
   const { data: roles, loading: rolesLoading, error: rolesError } = useRoles();
@@ -72,28 +71,17 @@ export default function AccountsPage() {
     getAccountDetails,
   } = useAccounts({
     keyword,
+    roleId: roleFilter,
+    depId: departmentFilter,
     page,
     size: pageSize,
   });
 
-  // Client-side filtering for status and role if needed
-  const rawAccounts = data?.content || [];
-
-  const filteredAccounts = useMemo(() => {
-    return rawAccounts.filter((acc) => {
-      if (departmentFilter !== "" && acc.depName !== departmentFilter) {
-        return false;
-      }
-      if (roleFilter !== "" && acc.roleName !== roleFilter) {
-        return false;
-      }
-      return true;
-    });
-  }, [rawAccounts, departmentFilter, roleFilter]);
+  const accounts = data?.content || [];
 
   const allVisibleIds = useMemo(
-    () => filteredAccounts.map((a) => a.accId),
-    [filteredAccounts],
+    () => accounts.map((a) => a.accId),
+    [accounts],
   );
 
   const isAllSelected =
@@ -297,7 +285,7 @@ export default function AccountsPage() {
               >
                 <option value="">Vai trò: Tất cả</option>
                 {roles?.map((role) => (
-                  <option key={role.roleId} value={role.roleName}>
+                  <option key={role.roleId} value={role.roleId}>
                     Vai trò: {role.roleName}
                   </option>
                 ))}
@@ -314,7 +302,7 @@ export default function AccountsPage() {
               >
                 <option value="">Phòng ban: Tất cả</option>
                 {departments?.map((dept) => (
-                  <option key={dept.depId} value={dept.depName}>
+                  <option key={dept.depId} value={dept.depId}>
                     Phòng ban: {dept.depName}
                   </option>
                 ))}
@@ -400,7 +388,7 @@ export default function AccountsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#f0ece5]">
-              {loading && !filteredAccounts.length ? (
+              {loading && !accounts.length ? (
                 <tr>
                   <td
                     colSpan={7}
@@ -415,7 +403,7 @@ export default function AccountsPage() {
                     </div>
                   </td>
                 </tr>
-              ) : filteredAccounts.length === 0 ? (
+              ) : accounts.length === 0 ? (
                 <tr>
                   <td
                     colSpan={7}
@@ -425,7 +413,7 @@ export default function AccountsPage() {
                   </td>
                 </tr>
               ) : (
-                filteredAccounts.map((acc, idx) => {
+                accounts.map((acc) => {
                   const isChecked = selectedIds.includes(acc.accId);
                   const isLocked = acc.accStatus === "INACTIVE";
 
@@ -530,7 +518,7 @@ export default function AccountsPage() {
         <div className="px-6 py-4 border-t border-[#e8e1d7] bg-[#fffdfa]">
           <Pagination
             page={page}
-            total={data?.totalElements || filteredAccounts.length}
+            total={data?.totalElements ?? accounts.length}
             size={pageSize}
             onPage={setPage}
             itemName="tài khoản"
