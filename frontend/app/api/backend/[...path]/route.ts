@@ -14,13 +14,14 @@ function allowed(method: string, path: string) {
       || new RegExp(`^admin/applications/${uuid}/salary$`).test(path)
       || new RegExp(`^admin/interviews/${uuid}/${uuid}$`).test(path)
       || new RegExp(`^admin/accounts/${uuid}$`).test(path)
-      || new RegExp(`^admin/candidates/${uuid}$`).test(path)
+      || new RegExp(`^admin/candidates/${uuid}(?:/cv)?$`).test(path)
+      || new RegExp(`^admin/applications/${uuid}$`).test(path)
       || new RegExp(`^interviews/${uuid}/${uuid}/${uuid}$`).test(path)
       || new RegExp(`^admin/(accounts|jobs)/${uuid}$`).test(path);
   }
 
   if (method === "POST") {
-    return new RegExp(`^admin/applications/${uuid}/(stages|interviews|reopen)$`).test(path)
+    return new RegExp(`^admin/applications/${uuid}/(stages|interviews)$`).test(path)
       || /^admin\/accounts\/(create|reset_password|set-inactive|set-active)$/.test(path)
       || /^admin\/applications\/(accept|reject)$/.test(path)
       || /^admin\/jobs\/(create|close)$/.test(path)
@@ -68,13 +69,15 @@ async function proxy(request: Request, { params }: { params: Promise<{ path: str
       signal: AbortSignal.timeout(15000),
     });
 
-    const responseBody = await upstream.text();
+    const responseBody = upstream.body;
 
     return new Response(responseBody || null, {
       status: upstream.status,
       headers: {
         "Content-Type": upstream.headers.get("content-type") || "application/json",
-        "Cache-Control": "no-store",
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        ...(upstream.headers.get("content-disposition") ? { "Content-Disposition": upstream.headers.get("content-disposition")! } : {}),
       },
     });
   } catch (error) {

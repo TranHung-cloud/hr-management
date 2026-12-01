@@ -209,8 +209,18 @@ public class RecruitmentService {
                         .map(mapper::stage).toList());
     }
 
+    @PreAuthorize("hasAnyRole('HR_MANAGER', 'RECRUITER')")
+    public Detail applicationDetail(UUID appId) {
+        Application app = applications.findById(appId).orElseThrow(() -> missing("Hồ sơ ứng tuyển"));
+        decisions.requireManagementAccess(app);
+        var rounds = interviews.findRounds(appId);
+        var current = latest(rounds).get(appId);
+        return new Detail(mapper.application(app, current), current == null ? null : mapper.interview(current),
+                rounds.stream().map(mapper::interview).toList());
+    }
+
     public Detail detail(UUID appId, UUID stageId) {
-        Application a = lockedApplication(appId);
+        Application a = applications.findById(appId).orElseThrow(() -> missing("Hồ sơ ứng tuyển"));
         InterviewProcess current = find(a.getAppId(), stageId);
         CustomUserDetails user = currentUser();
         boolean isInterviewerOnly = user != null && user.getAppRole() == AppRole.INTERVIEWER;
@@ -224,7 +234,7 @@ public class RecruitmentService {
                         || (r.getInterviewer() != null && r.getInterviewer().getAccId().equals(user.getAccId())))
                 .map(mapper::interview)
                 .toList();
-        return new Detail(mapper.interview(current), rounds);
+        return new Detail(mapper.application(a, current), mapper.interview(current), rounds);
     }
 
     @Transactional
@@ -391,12 +401,6 @@ public class RecruitmentService {
     public ApplicationView decide(UUID appId, Decision request) {
         Application a = decisions.decide(appId, request.status(), Boolean.TRUE.equals(request.offerAccepted()));
         return mapper.application(a, latest(interviews.findRounds(a.getAppId())).get(a.getAppId()));
-    }
-
-    @Transactional
-    public ApplicationView reopen(UUID appId) {
-        Application a = decisions.reopen(appId);
-        return mapper.application(a, latest(interviews.findRounds(appId)).get(appId));
     }
 
     public Dashboard dashboard(LocalDate from, LocalDate to) {

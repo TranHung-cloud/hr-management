@@ -115,3 +115,171 @@
 .app-shell .workflow-notice ul { margin: 0; padding-left: 20px; list-style: disc; }
 .app-shell .workflow-notice li { margin: 6px 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .app-shell .workflow-notice p { margin: 10px 0 0; font-size: 13px; line-height: 1.6; }
+
+.app-shell .candidate-profile-page h1, .app-shell .candidate-profile-page .profile-header p { overflow-wrap: anywhere; }
+.app-shell .candidate-document { overflow: hidden; }
+.app-shell .candidate-document iframe { display: block; width: 100%; min-height: 500px; border: 0; background: #f4f3ef; }
+.app-shell .candidate-document .panel-heading { gap: 12px; flex-wrap: wrap; }
+
+
+/* Shared reading rhythm across the existing admin screens. */
+.app-shell {
+  --admin-muted: #59665e;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.app-shell .main-content { min-width: 0; padding-top: 28px; padding-bottom: 36px; }
+.app-shell .nav-item { min-height: 44px; line-height: 1.45; }
+.app-shell .brand small, .app-shell .nav-label { color: var(--admin-muted); }
+.app-shell .topbar { gap: 16px; }
+.app-shell .topbar-name { max-width: 220px; }
+.app-shell .workspace-label, .app-shell .account-menu-panel :is(a,button) { font-size: 13px; }
+.app-shell .page-heading { align-items: flex-start; gap: 20px; margin-bottom: 24px; }
+.app-shell .page-heading h1 { font-size: 28px; line-height: 1.25; letter-spacing: -.5px; }
+.app-shell .page-heading p { margin-top: 8px; line-height: 1.6; }
+.app-shell .back-link { margin-bottom: 18px; }
+.app-shell .panel-heading { gap: 16px; padding: 22px 24px 16px; }
+.app-shell .panel-heading h2 { font-size: 18px; line-height: 1.35; }
+.app-shell .panel-heading p { line-height: 1.5; }
+.app-shell .button { min-height: 44px; padding: 10px 16px; font-size: 14px; line-height: 1.4; }
+.app-shell .button:disabled { cursor: not-allowed; }
+.app-shell :is(input,select,textarea)::placeholder { color: #677168; opacity: 1; }
+.app-shell :is(input,select,textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: none; }
+.app-shell .search-field:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app-shell .search-field input:focus, .app-shell .search-field input:focus-visible { outline: none; box-shadow: none; }
+.app-shell .search-field input, .app-shell .filter-select { min-height: 44px; }
+.app-shell :is(.text-neutral-400,.text-neutral-500,.text-neutral-600) { color: var(--admin-muted); }
+.app-shell :is([class~="text-[9px]"],[class~="text-[10px]"],[class~="text-[11px]"]) { font-size: 13px; line-height: 1.5; }
+.app-shell .profile-header h2 { font-size: 20px; line-height: 1.35; }
+.app-shell .profile-header p { font-size: 14px; line-height: 1.5; color: var(--admin-muted); }
+.app-shell .profile-section { padding: 22px; }
+.app-shell .profile-section h3 { font-size: 13px; font-weight: 600; color: var(--admin-muted); }
+.app-shell .profile-section > a { font-size: 14px; line-height: 1.55; }
+.app-shell .profile-fact { margin-top: 16px; }
+.app-shell .profile-fact span { font-size: 13px; color: var(--admin-muted); }
+.app-shell .profile-fact strong { margin-top: 5px; font-size: 15px; line-height: 1.5; color: var(--ink); }
+.app-shell .meeting-facts { padding: 6px 24px 24px; gap: 24px; }
+.app-shell .meeting-facts strong { font-size: 15px; line-height: 1.5; color: var(--ink); }
+.app-shell .detail-tabs button, .app-shell .schedule-tabs button { min-height: 46px; font-size: 14px; }
+.app-shell .feedback-form { padding: 24px; }
+.app-shell .feedback-form textarea { min-height: 150px; line-height: 1.65; }
+.app-shell .feedback-actions { margin-top: 20px; flex-wrap: wrap; }
+.app-shell .feedback-actions > span { line-height: 1.6; color: var(--admin-muted); }
+.app-shell .stage-stepper { gap: 12px; }
+.app-shell .stage-stepper strong { line-height: 1.4; }
+.app-shell .history-item { padding-top: 18px; padding-bottom: 18px; }
+.app-shell .history-item strong { line-height: 1.5; }
+.app-shell .column-heading h2 { font-size: 14px; line-height: 1.45; }
+.app-shell .card-person { align-items: flex-start; gap: 10px; }
+.app-shell .card-person strong { font-size: 15px; line-height: 1.45; }
+.app-shell :is(.card-person small,.card-email,.card-schedule,.card-schedule small,.card-feedback p,.card-bottom) { font-size: 13px; line-height: 1.55; }
+.app-shell .card-email { color: var(--admin-muted); }
+.app-shell .card-feedback > span { font-size: 12px; line-height: 1.5; }
+.app-shell .kanban-card { padding: 16px; }
+.app-shell .card-schedule { padding: 12px; }
+.app-shell .card-bottom { gap: 8px; flex-wrap: wrap; }
+.app-shell .move-control { gap: 8px; font-size: 13px; }
+.app-shell .move-control select { min-height: 38px; font-size: 13px; }
+.app-shell .kanban-board { gap: 16px; }
+.app-shell .kanban-column { flex-basis: 290px; }
+.app-shell .application-decision-compact .button { font-size: 13px; min-height: 40px; }
+.app-shell .data-table td, .app-shell table td { line-height: 1.55; padding-top: 14px; padding-bottom: 14px; }
+.app-shell table th { line-height: 1.45; padding-top: 13px; padding-bottom: 13px; }
+.app-shell table :is(input,select) { font-size: 14px; }
+.app-shell .table-person small, .app-shell .row-person small { margin-top: 4px; }
+.app-shell .modal { width: 640px; max-height: calc(100dvh - 40px); }
+.app-shell .modal-head { padding: 20px 24px; }
+.app-shell .modal-head h2 { font-size: 20px; line-height: 1.4; }
+.app-shell .schedule-form { padding: 22px 24px 24px; }
+.app-shell .schedule-form label { gap: 8px; margin-bottom: 18px; line-height: 1.5; }
+.app-shell .schedule-form input:not([type="checkbox"]):not([type="radio"]), .app-shell .schedule-form select { min-height: 44px; padding: 10px 12px; }
+.app-shell .modal-actions { gap: 10px; margin-top: 24px; padding-top: 20px; }
+.app-shell .decision-confirmation > p { margin-bottom: 16px; }
+.app-shell .metric strong, .app-shell .bar-value, .app-shell .salary-facts dd { font-variant-numeric: tabular-nums; }
+
+/* Salary comparison is one grouped summary, followed by one save action. */
+.app-shell .salary-negotiation .salary-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.app-shell .salary-unit { font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--admin-muted); }
+.app-shell .salary-body { padding: 4px 24px 24px; }
+.app-shell .salary-facts { gap: 20px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.app-shell .salary-facts > div { min-width: 0; padding-right: 18px; border-right: 1px solid var(--line); }
+.app-shell .salary-facts > div:last-child { border-right: 0; padding-right: 0; }
+.app-shell .salary-facts dt { min-height: 20px; margin-bottom: 7px; font-size: 13px; line-height: 1.5; color: var(--admin-muted); }
+.app-shell .salary-facts dd { font-size: 17px; line-height: 1.5; font-weight: 600; color: var(--ink); }
+.app-shell .salary-facts .salary-value-proposal { color: var(--accent); }
+.app-shell .salary-facts .salary-unset { color: var(--admin-muted); font-size: 15px; font-weight: 400; }
+.app-shell .salary-help, .app-shell .salary-body > .muted { max-width: 78ch; margin: 0 0 18px; font-size: 13px; line-height: 1.65; color: var(--admin-muted); }
+.app-shell .salary-body > .muted:last-child { margin-bottom: 0; }
+.app-shell .salary-form { gap: 8px; }
+.app-shell .salary-form > label { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.app-shell .salary-controls { grid-template-columns: minmax(180px,400px) auto; justify-content: start; max-width: 640px; gap: 12px; }
+.app-shell .salary-input-wrap { position: relative; min-width: 0; }
+.app-shell .salary-input-wrap input { height: 46px; padding-right: 62px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.app-shell .salary-input-wrap > span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--admin-muted); pointer-events: none; }
+.app-shell .salary-controls .button { height: 46px; min-height: 46px; padding: 10px 18px; }
+.app-shell .salary-warning { margin-top: 16px; font-size: 13px; line-height: 1.6; padding: 12px 14px; border-radius: 6px; background: #fbf3e5; color: #79541f; }
+.app-shell .salary-compact .salary-heading { padding: 18px 18px 0; }
+.app-shell .salary-compact .salary-body { padding: 16px 18px 18px; }
+.app-shell .salary-compact .salary-facts { gap: 12px; margin-bottom: 16px; padding-bottom: 16px; }
+.app-shell .salary-compact .salary-facts > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(140px,1fr); align-items: baseline; gap: 12px; padding: 0; border: 0; }
+.app-shell .salary-compact .salary-facts dt { margin: 0; }
+.app-shell .salary-compact .salary-facts dd { text-align: right; font-size: 15px; }
+.app-shell .salary-compact .salary-controls { grid-template-columns: minmax(0,1fr) auto; }
+.app-shell .decision-confirmation .salary-form > label { margin-bottom: 0; }
+
+@media (max-width: 1200px) and (min-width: 701px) {
+  .app-shell .salary-facts { grid-template-columns: 1fr; gap: 14px; }
+  .app-shell .salary-facts > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: 16px; border: 0; padding: 0; align-items: baseline; }
+  .app-shell .salary-facts dt { margin: 0; }
+  .app-shell .salary-facts dd { text-align: right; }
+}
+@media (max-width: 700px) {
+  .app-shell .main-content { padding: 22px 16px 28px; }
+  .app-shell .page-heading { gap: 14px; margin-bottom: 20px; }
+  .app-shell .page-heading h1 { font-size: 25px; }
+  .app-shell .panel-heading { padding: 20px 18px 14px; }
+  .app-shell .profile-section { padding: 20px 18px; }
+  .app-shell .meeting-facts { padding: 4px 18px 22px; gap: 20px 16px; }
+  .app-shell .feedback-form { padding: 20px 18px; }
+  .app-shell .feedback-actions { align-items: stretch; }
+  .app-shell .feedback-actions .button { width: 100%; }
+  .app-shell .salary-body { padding: 4px 18px 20px; }
+  .app-shell .salary-facts { gap: 16px; padding-bottom: 18px; margin-bottom: 18px; }
+  .app-shell .salary-facts > div { border: 0; padding: 0; }
+  .app-shell .salary-facts dt { margin-bottom: 4px; }
+  .app-shell .salary-facts dd { font-size: 17px; }
+  .app-shell .salary-controls, .app-shell .salary-compact .salary-controls { grid-template-columns: minmax(0,1fr); max-width: none; }
+  .app-shell .salary-controls .button { width: 100%; }
+  .app-shell .salary-compact .salary-facts > div { grid-template-columns: minmax(0,1fr); gap: 3px; }
+  .app-shell .salary-compact .salary-facts dd { text-align: left; }
+  .app-shell .modal { max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+  .app-shell .modal-head { padding: 16px 18px; }
+  .app-shell .modal-head h2 { font-size: 19px; }
+  .app-shell .schedule-form { padding: 20px 18px; }
+  .app-shell .modal-actions .button { flex: 1; }
+  .app-shell .topbar { padding-left: 16px; padding-right: 16px; }
+  .app-shell .workspace-label, .app-shell .topbar-divider { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+/* Keep units with each amount and make supporting text readable. */
+.app-shell { --muted: #5d695f; }
+.app-shell .salary-range { display: flex; flex-wrap: wrap; column-gap: 6px; row-gap: 0; }
+.app-shell .salary-range > span { white-space: nowrap; }
+.app-shell .salary-compact .salary-range { justify-content: flex-end; }
+.app-shell :is(.eyebrow,.back-link,.breadcrumb-parent,.breadcrumb-slash,.date-filter,.result-count,.board-caption,.table-footer,.chart-foot,.chart-y,.bar-column small,.profile-note,.workspace-label,.detail-tabs button:not(.selected),.result-options label:not(.checked),.next-step p,.skills>span) { color: var(--admin-muted); }
+.app-shell .meeting-facts > div > span:not(.avatar) { color: var(--admin-muted); }
+.app-shell .stage-stepper > div:not(.current) { color: #607064; }
+.app-shell .stage-stepper > div > span { font-size: 12px; }
+.app-shell :is(.status-SCHEDULED,.status-scheduled) { color: #76551e; }
+.app-shell small { font-size: 12px; line-height: 1.5; }
+.app-shell :is(.account-profile-form > label,.account-password-form > label,.account-profile-skills legend,.account-profile-skills label) { font-size: 14px; line-height: 1.5; }
+.app-shell .account-profile-form input, .app-shell .account-profile-form select, .app-shell .account-password-form input { min-height: 44px; font-size: 15px; }
+.app-shell .account-page-heading p { font-size: 14px; line-height: 1.6; }
+@media (max-width: 700px) {
+  .app-shell .salary-compact .salary-range { justify-content: flex-start; }
+  .app-shell :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]) { font-size: 16px; }
+  .app-shell .icon-button { min-width: 40px; min-height: 40px; }
+}

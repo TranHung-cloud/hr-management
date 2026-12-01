@@ -1,6 +1,7 @@
 package com.hrmanagement.backend.config;
 
 import com.hrmanagement.backend.security.*;
+import org.springframework.http.HttpMethod;
 
 import lombok.RequiredArgsConstructor;
 
@@ -60,6 +61,8 @@ public class SecurityConfig {
                                                 .requestMatchers("/api/admin/accounts/**", "/api/admin/departments/**",
                                                                 "/api/admin/system/**")
                                                 .hasRole(AppRole.HR_MANAGER.name())
+                                                .requestMatchers(HttpMethod.GET, "/api/admin/candidates/*/cv")
+                                                .hasAnyRole(AppRole.HR_MANAGER.name(), AppRole.RECRUITER.name(), AppRole.INTERVIEWER.name())
                                                 .requestMatchers("/api/admin/jobs/**", "/api/admin/campaigns/**",
                                                                 "/api/admin/candidates/**")
                                                 .hasAnyRole(AppRole.HR_MANAGER.name(), AppRole.RECRUITER.name())

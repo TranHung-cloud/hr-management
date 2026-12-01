@@ -21,7 +21,7 @@ public final class RecruitmentDtos {
     public record ApplicationView(UUID applicationId, UUID candidateId, UUID jobId, CandidateInfo candidate, Job job,
                                   ApplicationStatus status, InterviewView currentInterview) {}
     public record WorkflowPreview(ApplicationStatus applicationStatus, List<InterviewView> rounds, List<Stage> stages) {}
-    public record Detail(InterviewView interview, List<InterviewView> rounds) {}
+    public record Detail(ApplicationView application, InterviewView interview, List<InterviewView> rounds) {}
     public record PageResult<T>(List<T> content, long totalElements, int page, int size) {}
     public record StageCount(UUID stageId, String name, long count) {}
     public record DailyCount(LocalDate date, long count) {}

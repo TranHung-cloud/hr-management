@@ -222,7 +222,13 @@ export default function PipelinePage() {
                             />
                             <span>
                               <strong>
-                                {a.candidate.name || "Chưa có tên"}
+                                <Link
+                                  href={i ? detailHref(i.id) : `/admin/interviews/${a.applicationId}`}
+                                  className="candidate-name-link"
+                                  draggable={false}
+                                >
+                                  {a.candidate.name || "Chưa có tên"}
+                                </Link>
                               </strong>
                               <small>{a.job.title}</small>
                             </span>
@@ -236,12 +242,9 @@ export default function PipelinePage() {
                             )}
                           </div>
                           {a.candidate.email && (
-                            <a
-                              className="card-email"
-                              href={`mailto:${a.candidate.email}`}
-                            >
+                            <span className="card-email">
                               {a.candidate.email}
-                            </a>
+                            </span>
                           )}
                           {!closed && (
                             <p className="muted">{applicationLabels[a.status]}</p>
@@ -277,7 +280,6 @@ export default function PipelinePage() {
                             applicationId={a.applicationId}
                             status={a.status}
                             compact
-                            allowReopen={a.status !== "ACCEPTED"}
                           />
                           {!closed && (
                             <label className="move-control">

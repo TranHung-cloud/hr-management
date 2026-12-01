@@ -37,61 +37,39 @@ import type { Detail, Interview, Lookups } from "@/types/api";
 export default function InterviewDetailPage() {
   const { id } = useParams<{ id: string }>();
   const parts = id.split("_");
-  const valid =
-    parts.length === 2 &&
-    parts.every((p) =>
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p),
-    );
-  const result = useApi<Detail>(
-    valid ? `admin/interviews/${parts.join("/")}` : null,
-  );
-  if (!valid)
-    return (
-      <Empty>
-        Đường dẫn phỏng vấn không hợp lệ.{" "}
-        <Link className="text-link" href="/admin/interviews/schedule">
-          Về lịch phỏng vấn
-        </Link>
-      </Empty>
-    );
-  return (
-    <>
-      <LoadState
-        loading={result.loading}
-        error={result.error}
-        reload={result.reload}
-      />
-      {result.data && (
-        <DetailContent
-          key={`${id}:${result.data.interview.applicationStatus}:${result.data.interview.status}:${result.data.interview.scheduledAt}:${result.data.interview.feedback}`}
-          detail={result.data}
-        />
-      )}
-    </>
-  );
+  const valid = (parts.length === 1 || parts.length === 2) && parts.every(p => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p));
+  const path = !valid ? null : parts.length === 1 ? `admin/applications/${parts[0]}` : `admin/interviews/${parts.join("/")}`;
+  const result = useApi<Detail>(path);
+  if (!valid) return <Empty>Đường dẫn hồ sơ không hợp lệ. <Link className="text-link" href="/admin/interviews">Về quy trình phỏng vấn</Link></Empty>;
+  return <>
+    <LoadState loading={result.loading} error={result.error} reload={result.reload} />
+    {result.data && !result.data.application && <Empty>Không tải được đầy đủ hồ sơ. <button type="button" className="button secondary" onClick={result.reload}>Thử lại</button></Empty>}
+    {result.data?.application && <DetailContent key={`${id}:${result.data.application.status}:${result.data.interview?.status}:${result.data.interview?.scheduledAt}:${result.data.interview?.feedback}`} detail={result.data} />}
+  </>;
 }
 function DetailContent({ detail }: { detail: Detail }) {
+  const a = detail.application;
   const i = detail.interview;
   const router = useRouter();
-  const { refresh, notify, canManage, accountId } = useRecruitment();
+  const { refresh, notify, canManage, isRecruiter, accountId } = useRecruitment();
   const [transition, setTransition] = useState<string | null>(null);
   const [schedule, setSchedule] = useState(false);
   const [tab, setTab] = useState("feedback");
-  const [feedback, setFeedback] = useState(i.feedback || "");
+  const [feedback, setFeedback] = useState(i?.feedback || "");
   const [status, setStatus] = useState(
-    i.status === "REJECTED" ? "REJECTED" : "COMPLETED",
+    i?.status === "REJECTED" ? "REJECTED" : "COMPLETED",
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lookups = useApi<Lookups>("admin/lookups");
   const { user } = useSession();
   const canEditFeedback =
-    user?.roles.includes("HR_MANAGER") || i.interviewer?.id === accountId;
+    user?.roles.includes("HR_MANAGER") || i?.interviewer?.id === accountId;
   const closed =
-    i.applicationStatus === "ACCEPTED" || i.applicationStatus === "REJECTED";
+    a.status === "ACCEPTED" || a.status === "REJECTED";
   const [feedbackNow, setFeedbackNow] = useState(() => Date.now());
-  const feedbackStart = feedbackOpensAt(i.scheduledAt);
-  const feedbackOpen = canRecordFeedback(i.scheduledAt, feedbackNow);
+  const feedbackStart = feedbackOpensAt(i?.scheduledAt ?? null);
+  const feedbackOpen = canRecordFeedback(i?.scheduledAt ?? null, feedbackNow);
   useEffect(() => {
     if (closed || feedbackStart === null || feedbackNow >= feedbackStart)
       return;
@@ -103,9 +81,7 @@ function DetailContent({ detail }: { detail: Detail }) {
     return () => clearTimeout(timer);
   }, [closed, feedbackStart, feedbackNow]);
   const canSchedule =
-    canManage &&
-    !closed &&
-    (i.status === "SCHEDULED" || i.status === "UNSCHEDULED");
+    (canManage || isRecruiter) && !closed && (!i || i.status === "SCHEDULED" || i.status === "UNSCHEDULED");
   async function changeStage(stageId: string, confirmed = false) {
     if (!stageId || busy) return;
     if (!confirmed) {
@@ -116,7 +92,7 @@ function DetailContent({ detail }: { detail: Detail }) {
     setError("");
     try {
       const updated = await api<Interview>(
-        `admin/applications/${i.id.applicationId}/stages`,
+        `admin/applications/${a.applicationId}/stages`,
         { method: "POST", body: JSON.stringify({ stageId }) },
       );
       setTransition(null);
@@ -136,19 +112,19 @@ function DetailContent({ detail }: { detail: Detail }) {
   }
   return (
     <>
-      <Link href="/admin/interviews/schedule" className="back-link">
+      <Link href="/admin/interviews" className="back-link">
         <ArrowLeft size={15} />
-        Quay lại lịch phỏng vấn
+        Quay lại quy trình phỏng vấn
       </Link>
       <div className="page-heading">
         <div>
           <div className="eyebrow">
-            {i.stage.name} / {i.job.title}
+            {i?.stage.name || "Chưa có buổi phỏng vấn"} / {a.job.title}
           </div>
           <h1>
-            Chi tiết phỏng vấn<span className="heading-dot">.</span>
+            Hồ sơ ứng tuyển<span className="heading-dot">.</span>
           </h1>
-          <p>{applicationLabels[i.applicationStatus]}</p>
+          <p>{applicationLabels[a.status]}</p>
         </div>
         {canSchedule && (
           <button
@@ -156,11 +132,11 @@ function DetailContent({ detail }: { detail: Detail }) {
             onClick={() => setSchedule(true)}
           >
             <Pencil size={15} />
-            {i.scheduledAt ? "Điều chỉnh lịch" : "Lên lịch phỏng vấn"}
+            {i?.scheduledAt ? "Điều chỉnh lịch" : "Lên lịch phỏng vấn"}
           </button>
         )}
       </div>
-      {lookups.data && (
+      {i && lookups.data && (
         <div className="stage-stepper">
           {lookups.data.stages.map((s, n) => (
             <div key={s.id} className={s.id === i.stage.id ? "current" : ""}>
@@ -178,25 +154,25 @@ function DetailContent({ detail }: { detail: Detail }) {
       <div className="detail-grid">
         <aside className="panel profile-panel">
           <div className="profile-header">
-            <Avatar name={i.candidate.name || "?"} large index={2} />
-            <h2>{i.candidate.name || "Chưa có tên"}</h2>
-            <p>{i.job.title}</p>
-            <Status status={i.status} />
+            <Avatar name={a.candidate.name || "?"} large index={2} />
+            <h2>{a.candidate.name || "Chưa có tên"}</h2>
+            <p>{a.job.title}</p>
+            {i ? <Status status={i.status} /> : <span className="status">{applicationLabels[a.status]}</span>}
           </div>
           <div className="profile-section">
             <h3>Thông tin liên hệ</h3>
-            {i.candidate.email ? (
-              <a href={`mailto:${i.candidate.email}`}>
+            {a.candidate.email ? (
+              <a href={`mailto:${a.candidate.email}`}>
                 <Mail size={15} />
-                {i.candidate.email}
+                {a.candidate.email}
               </a>
             ) : (
               <p className="muted">Chưa có email</p>
             )}
-            {i.candidate.phone && (
-              <a href={`tel:${i.candidate.phone.replaceAll(" ", "")}`}>
+            {a.candidate.phone && (
+              <a href={`tel:${a.candidate.phone.replaceAll(" ", "")}`}>
                 <Phone size={15} />
-                {i.candidate.phone}
+                {a.candidate.phone}
               </a>
             )}
           </div>
@@ -206,36 +182,36 @@ function DetailContent({ detail }: { detail: Detail }) {
               <span>
                 Kinh nghiệm
                 <strong>
-                  {i.candidate.experienceYears === null
+                  {a.candidate.experienceYears === null
                     ? "Chưa cung cấp"
-                    : `${i.candidate.experienceYears} năm`}
+                    : `${a.candidate.experienceYears} năm`}
                 </strong>
               </span>
             </div>
             <div className="profile-fact">
               <span>
-                Trình độ<strong>{i.candidate.degree || "Chưa cung cấp"}</strong>
+                Trình độ<strong>{a.candidate.degree || "Chưa cung cấp"}</strong>
               </span>
             </div>
             <div className="profile-fact">
               <span>
-                Phòng ban<strong>{i.job.department || "Chưa phân công"}</strong>
+                Phòng ban<strong>{a.job.department || "Chưa phân công"}</strong>
               </span>
             </div>
             <div className="profile-fact">
               <span>
                 Chuyên ngành
-                <strong>{i.candidate.major || "Chưa cung cấp"}</strong>
+                <strong>{a.candidate.major || "Chưa cung cấp"}</strong>
               </span>
             </div>
           </div>
           <div className="profile-section">
             <h3>Kỹ năng</h3>
             <div className="skills">
-              {i.candidate.skills.map((s) => (
+              {a.candidate.skills.map((s) => (
                 <span key={s}>{s}</span>
               ))}
-              {!i.candidate.skills.length && <span>Chưa cung cấp</span>}
+              {!a.candidate.skills.length && <span>Chưa cung cấp</span>}
             </div>
           </div>
         </aside>
@@ -245,11 +221,11 @@ function DetailContent({ detail }: { detail: Detail }) {
               <div>
                 <h2>Thông tin buổi phỏng vấn</h2>
                 <p>
-                  {i.stage.name} · {i.job.title}
+                  {i?.stage.name || "Chưa có buổi phỏng vấn"} · {a.job.title}
                 </p>
               </div>
             </div>
-            <div className="meeting-facts">
+            {i ? <div className="meeting-facts">
               <div>
                 <CalendarDays size={19} />
                 <span>
@@ -273,10 +249,10 @@ function DetailContent({ detail }: { detail: Detail }) {
                   <strong>{i.interviewer?.name || "Chưa phân công"}</strong>
                 </span>
               </div>
-            </div>
+            </div> : <Empty>Chưa có buổi phỏng vấn.</Empty>}
           </section>
-          {canManage && (
-            <SalaryNegotiation applicationId={i.id.applicationId} />
+          {(canManage || isRecruiter) && (
+            <SalaryNegotiation applicationId={a.applicationId} />
           )}
           <section className="panel">
             <div className="detail-tabs">
@@ -293,7 +269,7 @@ function DetailContent({ detail }: { detail: Detail }) {
                 Các vòng phỏng vấn
               </button>
             </div>
-            {tab === "feedback" ? (
+            {tab === "feedback" ? (i ? (
               <form
                 className="feedback-form"
                 onSubmit={async (e) => {
@@ -380,8 +356,9 @@ function DetailContent({ detail }: { detail: Detail }) {
                   </button>
                 </div>
               </form>
-            ) : (
+            ) : <Empty>Chưa có buổi phỏng vấn để ghi nhận đánh giá.</Empty>) : (
               <div className="history-list">
+                {!detail.rounds.length && <Empty>Chưa có buổi phỏng vấn.</Empty>}
                 {detail.rounds.map((r) => (
                   <Link
                     href={detailHref(r.id)}
@@ -402,7 +379,7 @@ function DetailContent({ detail }: { detail: Detail }) {
               </div>
             )}
           </section>
-          <section className="next-step">
+          {/* <section className="next-step">
             <div>
               <h3>Chuyển vòng phỏng vấn</h3>
               <p>Các vòng trước được giữ lại.</p>
@@ -435,10 +412,10 @@ function DetailContent({ detail }: { detail: Detail }) {
                   </option>
                 ))}
             </select>
-          </section>
+          </section> */}
           <ApplicationDecision
-            applicationId={i.id.applicationId}
-            status={i.applicationStatus}
+            applicationId={a.applicationId}
+            status={a.status}
           />
           <LoadState
             loading={lookups.loading}
@@ -449,7 +426,7 @@ function DetailContent({ detail }: { detail: Detail }) {
       </div>
       {transition && (
         <StageTransition
-          applicationId={i.id.applicationId}
+          applicationId={a.applicationId}
           stageId={transition}
           stageName={
             lookups.data?.stages.find((s) => s.id === transition)?.name ||
@@ -460,7 +437,7 @@ function DetailContent({ detail }: { detail: Detail }) {
         />
       )}
       {schedule && (
-        <ScheduleForm interview={i} onClose={() => setSchedule(false)} />
+        <ScheduleForm interview={i || undefined} application={a} onClose={() => setSchedule(false)} />
       )}
     </>
   );

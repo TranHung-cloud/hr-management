@@ -15,7 +15,6 @@ import {
   ChevronDown,
   Menu,
   X,
-  ArrowUpRight,
   Sprout,
   KeyRound,
   LogOut,
@@ -105,9 +104,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ? "Lịch phỏng vấn"
               : path === "/admin/accounts"
                 ? "Quản lý tài khoản"
+                : path === "/admin/jobs"
+                  ? "Tin tuyển dụng"
                 : path === "/admin/candidates"
                   ? "Quản lý ứng viên"
-                  : "Chi tiết phỏng vấn";
+                  : path.startsWith("/admin/candidates/")
+                    ? "Hồ sơ ứng viên"
+                    : path.startsWith("/admin/interviews/") ? "Hồ sơ ứng tuyển" : "Chi tiết phỏng vấn";
   return (
     <div className="app-shell">
       {open && (
@@ -191,7 +194,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </SidebarLink>
             <SidebarLink
               href="/admin/candidates"
-              active={path === "/admin/candidates"}
+              active={path === "/admin/candidates" || path.startsWith("/admin/candidates/")}
               disabled={!canAccessCandidates}
               onNavigate={() => setOpen(false)}
             >

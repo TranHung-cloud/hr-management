@@ -37,4 +37,6 @@ public interface InterviewProcessRepository extends JpaRepository<InterviewProce
     List<UUID> findUsedStageIds();
 
     boolean existsByInterviewStage_IsId(UUID id);
+
+    boolean existsByApplication_Candidate_CandIdAndInterviewer_AccId(UUID candidateId, UUID interviewerId);
 }
