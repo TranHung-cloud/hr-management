@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, Pencil, Upload, X } from "lucide-react";
+import { Check, Download, FileText, Pencil, Upload, X } from "lucide-react";
 import { safeCandidateReturn } from "@/lib/auth-routing";
 import { CareerErrorState } from "@/components/careers/shared";
 import { useCareerQuery } from "@/hooks/use-career-query";
@@ -38,24 +38,15 @@ export default function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(
+    () => params.get("password") === "1",
+  );
   const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([]);
   const [skillSearch, setSkillSearch] = useState("");
   const [skillDropOpen, setSkillDropOpen] = useState(false);
   const [previewCvUrl, setPreviewCvUrl] = useState<string | null>(null);
   const [cvFileName, setCvFileName] = useState<string | null>(null);
   const cvInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (params.get("password") === "1") setPasswordOpen(true);
-  }, [params]);
-
-  useEffect(() => {
-    if (!editing || !profile.data) return;
-    setSelectedSkillIds(profile.data.candSkills.map((skill) => skill.id));
-    setPreviewCvUrl(null);
-    setCvFileName(null);
-  }, [editing, profile.data]);
 
   useEffect(
     () => () => {
@@ -169,7 +160,7 @@ export default function ProfilePage() {
     return (
       <div className="career-container career-profile">
         <CareerErrorState
-          message={profile.error || "Không tải được hồ sơ."}
+          message={profile.error?.message || "Không tải được hồ sơ."}
           retry={profile.reload}
         />
       </div>
@@ -208,6 +199,9 @@ export default function ProfilePage() {
             className="career-button"
             onClick={() => {
               setSaved(false);
+                setSelectedSkillIds(p.candSkills.map((skill) => skill.id));
+                setPreviewCvUrl(null);
+                setCvFileName(null);
               setEditing(true);
             }}
           >
@@ -245,17 +239,15 @@ export default function ProfilePage() {
               <FileText size={29} />
               <span>
                 <strong>
-                  {profile.data.hasCv
-                    ? profile.data.cvName
-                    : "Chưa có CV đã tải lên"}
+                  {p.candCvPath ? "CV đã tải lên" : "Chưa có CV đã tải lên"}
                 </strong>
                 <small>
-                  {profile.data.hasCv
+                  {p.candCvPath
                     ? "Sẵn sàng dùng để ứng tuyển"
                     : "Tải PDF để hoàn thiện hồ sơ ứng tuyển"}
                 </small>
               </span>
-              {profile.data.hasCv && (
+              {p.candCvPath && (
                 <a
                   download="CV.pdf"
                   href="/api/candidate/profile/cv"
@@ -266,70 +258,7 @@ export default function ProfilePage() {
                 </a>
               )}
             </div>
-            <form
-              onSubmit={async (event) => {
-                event.preventDefault();
-                const form = event.currentTarget;
-                const data = new FormData(form);
-                setError("");
-                setSaved(false);
-                const file = data.get("cv");
-                if (
-                  !(file instanceof File) ||
-                  !file.size ||
-                  !file.name.toLowerCase().endsWith(".pdf")
-                ) {
-                  setError("Vui lòng chọn CV PDF.");
-                  return;
-                }
-                if (file.size > 5 * 1024 * 1024) {
-                  setError("CV tối đa 5 MB.");
-                  return;
-                }
-                setBusy(true);
-                try {
-                  await careerRequest("/api/candidate/profile/cv", {
-                    method: "PUT",
-                    body: data,
-                  });
-                  setSaved(true);
-                  form.reset();
-                  profile.reload();
-                } catch (e) {
-                  setError(
-                    e instanceof Error ? e.message : "Chưa lưu được CV.",
-                  );
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              <label>
-                {profile.data.hasCv ? "Thay CV mới" : "Tải CV lên"}
-                <input
-                  type="file"
-                  name="cv"
-                  accept="application/pdf,.pdf"
-                  required
-                />
-              </label>
-              <p className="career-muted">File PDF, tối đa 5 MB.</p>
-
-              {error && (
-                <p className="career-error" role="alert">
-                  {error}
-                </p>
-              )}
-              {saved && (
-                <p className="career-success" role="status">
-                  Đã cập nhật CV chung.
-                </p>
-              )}
-              <button className="career-button" disabled={busy}>
-                <Upload size={16} />
-                {busy ? "Đang lưu CV…" : "Lưu CV"}
-              </button>
-            </form>
+            <p className="career-muted">Muốn thay CV? Chọn “Sửa hồ sơ”.</p>
           </section>
         </div>
       ) : (
