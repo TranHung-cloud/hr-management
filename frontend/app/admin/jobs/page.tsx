@@ -105,13 +105,6 @@ export default function JobsPage() {
         </Badge>
       );
     }
-    if (status === "CLOSED") {
-      return (
-        <Badge bgColor="#fee2e2" color="#b91c1c">
-          Đã dừng
-        </Badge>
-      );
-    }
     return (
       <Badge bgColor="#f3e5d0" color="#8c5a2b">
         Bản nháp
@@ -280,7 +273,6 @@ export default function JobsPage() {
                 <option value="">Trạng thái: Tất cả</option>
                 <option value="PUBLISHED">Đang tuyển</option>
                 <option value="DRAFT">Bản nháp</option>
-                <option value="CLOSED">Đã dừng</option>
               </select>
 
               <select
@@ -298,21 +290,6 @@ export default function JobsPage() {
                   </option>
                 ))}
               </select>
-
-              <button
-                type="button"
-                onClick={handleCloseSelected}
-                disabled={selectedIds.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-red-300 text-red-600 bg-white hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <Lock size={14} />
-                <span>Đóng đã chọn</span>
-                {selectedIds.length > 0 && (
-                  <span className="ml-0.5 px-1.5 py-0.2 bg-red-100 text-red-700 rounded-full text-[10px]">
-                    {selectedIds.length}
-                  </span>
-                )}
-              </button>
 
               <button
                 type="button"
@@ -348,13 +325,6 @@ export default function JobsPage() {
             <thead>
               <tr className="bg-[#f3e6d5] text-neutral-800 font-semibold select-none border-b border-border">
                 <th className="py-3.5 pl-6 pr-3 w-10">
-                  <input
-                    type="checkbox"
-                    checked={isAllSelected}
-                    onChange={() => toggleSelectAll(allVisibleIds)}
-                    aria-label="Chọn tất cả"
-                    className="h-4 w-4 rounded accent-[#264e43] cursor-pointer"
-                  />
                 </th>
                 <th className="py-3.5 px-4 font-bold tracking-wider text-neutral-900">
                   VỊ TRÍ TUYỂN DỤNG
@@ -418,13 +388,6 @@ export default function JobsPage() {
                       }`}
                     >
                       <td className="py-4 pl-6 pr-3">
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => toggleSelect(job.jdId)}
-                          aria-label={`Chọn tin ${job.jdTitle}`}
-                          className="h-4 w-4 rounded accent-[#264e43] cursor-pointer"
-                        />
                       </td>
                       <td className="py-4 px-4 font-bold text-neutral-900 max-w-57.5 whitespace-normal">
                         {job.jdTitle}

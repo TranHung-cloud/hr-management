@@ -179,13 +179,6 @@ export function JobModal({
         </Badge>
       );
     }
-    if (status === "CLOSED") {
-      return (
-        <Badge bgColor="#fee2e2" color="#991b1b">
-          Đã dừng
-        </Badge>
-      );
-    }
     return (
       <Badge bgColor="#f3e8d8" color="#8c5a2b">
         Bản nháp
@@ -485,7 +478,6 @@ export function JobModal({
                     >
                       <option value="PUBLISHED">Đang tuyển</option>
                       <option value="DRAFT">Bản nháp</option>
-                      {mode === "edit" && <option value="CLOSED">Đã dừng</option>}
                     </select>
                   </div>
 
