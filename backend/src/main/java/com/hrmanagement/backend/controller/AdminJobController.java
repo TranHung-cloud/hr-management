@@ -11,7 +11,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -49,12 +48,6 @@ public class AdminJobController {
     @PutMapping("/{id}")
     public ResponseEntity<Void> update(@PathVariable UUID id, @RequestBody @Valid JobUpsertDTO dto) {
         jobService.updateJob(id, dto);
-        return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping("/close")
-    public ResponseEntity<Void> closeJobs(@RequestBody List<UUID> jdIds) {
-        jobService.closeJobs(jdIds);
         return ResponseEntity.noContent().build();
     }
 

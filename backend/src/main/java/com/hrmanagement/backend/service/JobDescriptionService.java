@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -36,7 +37,11 @@ public class JobDescriptionService {
         if (pageable == null || pageable.isUnpaged()) {
             pageable = PageRequest.of(0, 8, Sort.by("jdTitle").ascending());
         } else if (pageable.getSort().isUnsorted()) {
-            pageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize() > 0 ? pageable.getPageSize() : 8, Sort.by("jdTitle").ascending());
+            pageable = PageRequest.of(
+                    pageable.getPageNumber(),
+                    pageable.getPageSize() > 0 ? pageable.getPageSize() : 8,
+                    Sort.by("jdTitle").ascending()
+            );
         }
 
         Specification<JobDescription> spec = (root, query, cb) -> {
@@ -125,7 +130,13 @@ public class JobDescriptionService {
     public void updateJob(UUID jdId, JobUpsertDTO dto) {
         JobDescription jd = jobRepository.findById(jdId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
-        applyUpsert(jd, dto);
+
+        if (jd.getJdStatus() == JobStatus.PUBLISHED) {
+            applyPublishedUpdate(jd, dto);
+        } else {
+            applyUpsert(jd, dto);
+        }
+
         jobRepository.save(jd);
     }
 
@@ -135,6 +146,62 @@ public class JobDescriptionService {
         JobDescription jd = jobRepository.findById(jdId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
         jobRepository.delete(jd);
+    }
+
+    private void applyPublishedUpdate(JobDescription jd, JobUpsertDTO dto) {
+        if (dto.jdTarget() < jd.getJdTarget()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tin đang tuyển chỉ được phép tăng chỉ tiêu (tối thiểu " + jd.getJdTarget() + ")."
+            );
+        }
+
+        if (hasLockedFieldsChanged(jd, dto)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tin đang tuyển chỉ được phép chỉnh sửa chỉ tiêu hoặc người phụ trách."
+            );
+        }
+
+        Account recruiter = accountRepository.findById(dto.recruiterId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Người phụ trách không tồn tại."));
+
+        jd.setJdTarget(dto.jdTarget());
+        jd.setRecruiter(recruiter);
+    }
+
+    private boolean hasLockedFieldsChanged(JobDescription jd, JobUpsertDTO dto) {
+        UUID currentDepId = jd.getDepartment() != null ? jd.getDepartment().getDepId() : null;
+        UUID currentDtId = jd.getDegreeType() != null ? jd.getDegreeType().getDtId() : null;
+
+        Set<UUID> currentSkillIds = jd.getSkills() != null
+                ? jd.getSkills().stream().map(Skill::getSkillId).collect(Collectors.toSet())
+                : Set.of();
+        Set<UUID> incomingSkillIds = dto.skillIds() != null
+                ? new HashSet<>(dto.skillIds())
+                : Set.of();
+
+        Set<UUID> currentCampaignIds = jd.getCampaigns() != null
+                ? jd.getCampaigns().stream().map(Campaign::getCpId).collect(Collectors.toSet())
+                : Set.of();
+        Set<UUID> incomingCampaignIds = dto.campaignIds() != null
+                ? new HashSet<>(dto.campaignIds())
+                : Set.of();
+
+        return !Objects.equals(jd.getJdTitle(), dto.jdTitle().trim())
+                || !Objects.equals(jd.getJdDesc(), dto.jdDesc().trim())
+                || !Objects.equals(jd.getJdSalMin(), dto.jdSalMin())
+                || !Objects.equals(jd.getJdSalMax(), dto.jdSalMax())
+                || dto.jdStatus() != JobStatus.PUBLISHED
+                || !Objects.equals(normalizeText(jd.getJdMajor()), normalizeText(dto.jdMajor()))
+                || !Objects.equals(currentDepId, dto.depId())
+                || !Objects.equals(currentDtId, dto.dtId())
+                || !Objects.equals(currentSkillIds, incomingSkillIds)
+                || !Objects.equals(currentCampaignIds, incomingCampaignIds);
+    }
+
+    private String normalizeText(String value) {
+        return (value == null || value.trim().isEmpty()) ? null : value.trim();
     }
 
     private void applyUpsert(JobDescription jd, JobUpsertDTO dto) {

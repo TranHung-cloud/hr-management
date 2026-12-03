@@ -57,6 +57,6 @@ public class ApiExceptionHandler {
     @ExceptionHandler({ DataIntegrityViolationException.class, PessimisticLockingFailureException.class })
     public ProblemDetail conflict(Exception e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
-                "Dữ liệu đã thay đổi hoặc vi phạm ràng buộc. Vui lòng tải lại và thử lại.");
+                "Tin đang tuyển không thể xóa.");
     }
 }
