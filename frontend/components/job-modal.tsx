@@ -10,6 +10,7 @@ import {
   UserCheck,
   Pencil,
   Settings2,
+  Lock,
 } from "lucide-react";
 import type { JobDetail, JobLookups, JobStatus, JobUpsertDTO } from "@/types/job";
 import { Badge } from "./badge";
@@ -57,6 +58,8 @@ export function JobModal({
   const [activeCatalog, setActiveCatalog] = useState<CatalogType | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const isPublishedEdit = mode === "edit" && job?.jdStatus === "PUBLISHED";
 
   useEffect(() => {
     if (!isOpen) return;
@@ -130,6 +133,50 @@ export function JobModal({
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (isPublishedEdit && job) {
+      if (!recruiterId) {
+        setFormError("Vui lòng chọn người phụ trách.");
+        return;
+      }
+
+      const parsedTarget = Number(jdTarget);
+      if (!Number.isFinite(parsedTarget) || parsedTarget < job.jdTarget) {
+        setFormError(
+          `Tin đang tuyển chỉ được phép tăng chỉ tiêu (tối thiểu ${job.jdTarget}).`
+        );
+        return;
+      }
+
+      try {
+        setSubmitting(true);
+        setFormError(null);
+        if (onSubmit) {
+          await onSubmit({
+            jdTitle: job.jdTitle.trim(),
+            jdDesc: job.jdDesc.trim(),
+            jdSalMin: job.jdSalMin ?? null,
+            jdSalMax: job.jdSalMax ?? null,
+            jdTarget: parsedTarget,
+            jdStatus: "PUBLISHED",
+            jdMajor: job.jdMajor?.trim() || null,
+            depId: job.depId,
+            recruiterId,
+            dtId: job.dtId || null,
+            skillIds: job.skillIds || [],
+            campaignIds: job.campaignIds || [],
+          });
+        }
+        onClose();
+      } catch (err: unknown) {
+        const error = err as Error;
+        setFormError(error.message || "Không thể lưu tin tuyển dụng.");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     if (!jdTitle.trim() || !jdDesc.trim() || !depId || !recruiterId) {
       setFormError("Vui lòng điền đầy đủ các trường bắt buộc (*).");
       return;
@@ -197,6 +244,9 @@ export function JobModal({
           name: c.cpSource,
           secondary: c.cpMedium,
         }));
+
+  const lockedFieldClass =
+    "disabled:bg-neutral-100 disabled:text-neutral-500 disabled:border-neutral-200 disabled:cursor-not-allowed";
 
   return (
     <>
@@ -362,10 +412,11 @@ export function JobModal({
                   <input
                     type="text"
                     required
+                    disabled={isPublishedEdit}
                     value={jdTitle}
                     onChange={(e) => setJdTitle(e.target.value)}
                     placeholder="VD: Lập trình viên Backend Senior"
-                    className="w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none"
+                    className={`w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none ${lockedFieldClass}`}
                   />
                 </div>
 
@@ -376,7 +427,7 @@ export function JobModal({
                       <label className="font-semibold text-neutral-700">
                         Phòng ban <span className="text-red-500">*</span>
                       </label>
-                      {canManage && (
+                      {canManage && !isPublishedEdit && (
                         <button
                           type="button"
                           onClick={() => setActiveCatalog("department")}
@@ -389,9 +440,10 @@ export function JobModal({
                     </div>
                     <select
                       required
+                      disabled={isPublishedEdit}
                       value={depId}
                       onChange={(e) => setDepId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none"
+                      className={`w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none ${lockedFieldClass}`}
                     >
                       <option value="">-- Chọn phòng ban --</option>
                       {departmentOptions.map((d) => (
@@ -402,6 +454,7 @@ export function JobModal({
                     </select>
                   </div>
 
+                  {/* Người phụ trách: luôn cho phép chỉnh sửa */}
                   <div>
                     <label className="block font-semibold text-neutral-700 mb-1">
                       Người phụ trách <span className="text-red-500">*</span>
@@ -430,10 +483,11 @@ export function JobModal({
                     <input
                       type="number"
                       min={0}
+                      disabled={isPublishedEdit}
                       value={jdSalMin}
                       onChange={(e) => setJdSalMin(e.target.value)}
                       placeholder="VD: 20"
-                      className="w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none"
+                      className={`w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none ${lockedFieldClass}`}
                     />
                   </div>
 
@@ -444,20 +498,22 @@ export function JobModal({
                     <input
                       type="number"
                       min={0}
+                      disabled={isPublishedEdit}
                       value={jdSalMax}
                       onChange={(e) => setJdSalMax(e.target.value)}
                       placeholder="VD: 35"
-                      className="w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none"
+                      className={`w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none ${lockedFieldClass}`}
                     />
                   </div>
 
+                  {/* Chỉ tiêu tuyển: luôn cho phép chỉnh sửa; nếu đang PUBLISHED thì chỉ được tăng */}
                   <div>
                     <label className="block font-semibold text-neutral-700 mb-1">
                       Chỉ tiêu tuyển <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="number"
-                      min={1}
+                      min={isPublishedEdit && job ? job.jdTarget : 1}
                       required
                       value={jdTarget}
                       onChange={(e) => setJdTarget(e.target.value)}
@@ -472,9 +528,10 @@ export function JobModal({
                       Trạng thái <span className="text-red-500">*</span>
                     </label>
                     <select
+                      disabled={isPublishedEdit}
                       value={jdStatus}
                       onChange={(e) => setJdStatus(e.target.value as JobStatus)}
-                      className="w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none"
+                      className={`w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none ${lockedFieldClass}`}
                     >
                       <option value="PUBLISHED">Đang tuyển</option>
                       <option value="DRAFT">Bản nháp</option>
@@ -486,9 +543,10 @@ export function JobModal({
                       Trình độ học vấn
                     </label>
                     <select
+                      disabled={isPublishedEdit}
                       value={dtId}
                       onChange={(e) => setDtId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none"
+                      className={`w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none ${lockedFieldClass}`}
                     >
                       <option value="">Không yêu cầu</option>
                       {lookups?.degreeTypes.map((dt) => (
@@ -505,10 +563,11 @@ export function JobModal({
                     </label>
                     <input
                       type="text"
+                      disabled={isPublishedEdit}
                       value={jdMajor}
                       onChange={(e) => setJdMajor(e.target.value)}
                       placeholder="VD: Công nghệ thông tin"
-                      className="w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none"
+                      className={`w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none ${lockedFieldClass}`}
                     />
                   </div>
                 </div>
@@ -520,10 +579,11 @@ export function JobModal({
                   <textarea
                     rows={4}
                     required
+                    disabled={isPublishedEdit}
                     value={jdDesc}
                     onChange={(e) => setJdDesc(e.target.value)}
                     placeholder="Nhập mô tả chi tiết công việc, yêu cầu ứng viên và quyền lợi..."
-                    className="w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none"
+                    className={`w-full px-3 py-2 rounded-lg border border-[#dcded4] bg-white focus:border-[#264e43] outline-none ${lockedFieldClass}`}
                   />
                 </div>
 
@@ -538,7 +598,7 @@ export function JobModal({
                         </span>
                       )}
                     </label>
-                    {canManage && (
+                    {canManage && !isPublishedEdit && (
                       <button
                         type="button"
                         onClick={() => setActiveCatalog("skill")}
@@ -549,7 +609,11 @@ export function JobModal({
                       </button>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-3 rounded-lg border border-[#dcded4] bg-[#fbf9f6]">
+                  <div
+                    className={`flex flex-wrap gap-2 max-h-36 overflow-y-auto p-3 rounded-lg border border-[#dcded4] ${
+                      isPublishedEdit ? "bg-neutral-100/80" : "bg-[#fbf9f6]"
+                    }`}
+                  >
                     {skillOptions.length === 0 ? (
                       <span className="text-xs text-neutral-400">Chưa có kỹ năng nào.</span>
                     ) : (
@@ -559,8 +623,16 @@ export function JobModal({
                           <button
                             key={s.id}
                             type="button"
-                            onClick={() => setSkillIds((prev) => toggleArrayItem(prev, s.id))}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full! text-xs font-medium border! transition-colors cursor-pointer ${
+                            disabled={isPublishedEdit}
+                            onClick={() =>
+                              !isPublishedEdit &&
+                              setSkillIds((prev) => toggleArrayItem(prev, s.id))
+                            }
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full! text-xs font-medium border! transition-colors ${
+                              isPublishedEdit
+                                ? "cursor-not-allowed opacity-70"
+                                : "cursor-pointer"
+                            } ${
                               active
                                 ? "bg-[#264e43]! text-white! border-[#264e43]! font-semibold"
                                 : "bg-white! text-neutral-700! border-neutral-300! hover:border-[#264e43]! hover:bg-neutral-50!"
@@ -586,7 +658,7 @@ export function JobModal({
                         </span>
                       )}
                     </label>
-                    {canManage && (
+                    {canManage && !isPublishedEdit && (
                       <button
                         type="button"
                         onClick={() => setActiveCatalog("campaign")}
@@ -597,7 +669,11 @@ export function JobModal({
                       </button>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-3 rounded-lg border border-[#dcded4] bg-[#fbf9f6]">
+                  <div
+                    className={`flex flex-wrap gap-2 max-h-32 overflow-y-auto p-3 rounded-lg border border-[#dcded4] ${
+                      isPublishedEdit ? "bg-neutral-100/80" : "bg-[#fbf9f6]"
+                    }`}
+                  >
                     {campaignOptions.length === 0 ? (
                       <span className="text-xs text-neutral-400">Chưa có chiến dịch nào.</span>
                     ) : (
@@ -607,8 +683,16 @@ export function JobModal({
                           <button
                             key={c.id}
                             type="button"
-                            onClick={() => setCampaignIds((prev) => toggleArrayItem(prev, c.id))}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full! text-xs font-medium border! transition-colors cursor-pointer ${
+                            disabled={isPublishedEdit}
+                            onClick={() =>
+                              !isPublishedEdit &&
+                              setCampaignIds((prev) => toggleArrayItem(prev, c.id))
+                            }
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full! text-xs font-medium border! transition-colors ${
+                              isPublishedEdit
+                                ? "cursor-not-allowed opacity-70"
+                                : "cursor-pointer"
+                            } ${
                               active
                                 ? "bg-[#264e43]! text-white! border-[#264e43]! font-semibold"
                                 : "bg-white! text-neutral-700! border-neutral-300! hover:border-[#264e43]! hover:bg-neutral-50!"
@@ -651,7 +735,7 @@ export function JobModal({
       </div>
 
       {/* Modal quản lý Phòng ban / Kỹ năng / Chiến dịch */}
-      {canManage && activeCatalog && (
+      {canManage && !isPublishedEdit && activeCatalog && (
         <CatalogManageModal
           isOpen={!!activeCatalog}
           type={activeCatalog}
