@@ -37,3 +37,4 @@
 @media(max-width:600px){.career-account .career-button,.career-account .career-text-link,.auth-header .career-back{min-height:44px}.career-header nav{height:44px}.career-app .career-text-link{min-height:44px}.career-filter-heading>a{min-height:44px;display:inline-flex;align-items:center}}
 
 .auth-label-heading{display:flex;align-items:center;gap:4px}
+.auth-form-footer{margin-top:16px;font-size:13px;color:var(--career-muted)}.auth-form-footer a{text-decoration:underline;text-underline-offset:3px}.auth-form-footer a:hover{color:var(--career-ink)}

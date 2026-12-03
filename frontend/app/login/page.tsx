@@ -84,6 +84,9 @@ export default function LoginPage() {
         </button>
       </form>
       <p className="auth-form-footer">
+        <Link href={`/forgot-password?next=${nextQuery}`}>Quên mật khẩu?</Link>
+      </p>
+      <p className="auth-form-footer">
         Chưa có tài khoản?{" "}
         <Link href={`/register?next=${nextQuery}`}>Tạo hồ sơ ứng viên</Link>
       </p>

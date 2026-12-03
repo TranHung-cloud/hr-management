@@ -71,10 +71,6 @@ export default function JobDetailPage() {
             <div className="career-detail-layout">
               <div className="career-detail-body">
                 <section className="career-block">
-                  <h2>Mô tả công việc</h2>
-                  <p className="career-description">{job.data.description}</p>
-                </section>
-                <section className="career-block">
                   <h2>Thông tin vị trí</h2>
                   <dl className="career-facts">
                     <div>
@@ -94,6 +90,10 @@ export default function JobDetailPage() {
                       <dd>{job.data.target} người</dd>
                     </div>
                   </dl>
+                </section>
+                <section className="career-block">
+                  <h2>Mô tả công việc</h2>
+                  <p className="career-description">{job.data.description}</p>
                 </section>
                 <section className="career-block">
                   <h2>Kỹ năng liên quan</h2>

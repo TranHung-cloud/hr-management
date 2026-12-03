@@ -21,6 +21,16 @@ public class EmailService {
         private final JavaMailSender mailSender;
         private final EmailTemplate emailTemplate;
 
+        public void sendPasswordResetEmail(String recipientEmail, String resetUrl) {
+                EmailMessageDTO message = EmailMessageDTO.builder()
+                                .to(recipientEmail)
+                                .subject("[RecruitHR] Đặt lại mật khẩu")
+                                .body(emailTemplate.buildPasswordResetEmail(resetUrl))
+                                .isHtml(true)
+                                .build();
+                sendEmail(message);
+        }
+
         public void sendEmail(EmailMessageDTO message) {
                 try {
                         MimeMessage mimeMessage = mailSender.createMimeMessage();

@@ -4,9 +4,12 @@ import com.hrmanagement.backend.dto.CandidateRegisterDTO;
 import com.hrmanagement.backend.security.CustomUserDetails;
 import com.hrmanagement.backend.security.JwtTokenProvider;
 import com.hrmanagement.backend.service.AccountService;
+import com.hrmanagement.backend.service.PasswordResetService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +31,7 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider jwtTokenProvider;
     private final AccountService accounts;
+    private final PasswordResetService passwordResetService;
 
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {
     }
@@ -37,6 +41,9 @@ public class AuthController {
 
     public record AuthResponse(String token, Identity user) {
     }
+
+    public record PasswordResetRequest(@NotBlank @Email @Size(max = 255) String email) {}
+    public record PasswordResetConfirm(@NotBlank String token, @NotBlank @Size(min = 8, max = 72) String newPassword) {}
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
@@ -71,4 +78,20 @@ public class AuthController {
     }
     @PostMapping("/register") @ResponseStatus(HttpStatus.CREATED)
     public void register(@RequestBody @Valid CandidateRegisterDTO input) { accounts.createCandidateAccount(input); }
+
+    @PostMapping("/password-reset/request")
+    public ResponseEntity<Void> requestPasswordReset(@RequestBody @Valid PasswordResetRequest request) {
+        passwordResetService.requestReset(request.email());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/password-reset/confirm")
+    public ResponseEntity<Void> confirmPasswordReset(@RequestBody @Valid PasswordResetConfirm request) {
+        try {
+            passwordResetService.resetPassword(request.token(), request.newPassword());
+            return ResponseEntity.noContent().build();
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
+        }
+    }
 }

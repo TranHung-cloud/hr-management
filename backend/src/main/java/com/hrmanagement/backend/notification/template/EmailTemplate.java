@@ -7,6 +7,20 @@ import java.time.format.DateTimeFormatter;
 @Component
 public class EmailTemplate {
 
+    public String buildPasswordResetEmail(String resetUrl) {
+        return """
+                <!DOCTYPE html><html><head><meta charset="UTF-8"></head>
+                <body style="font-family:Arial,sans-serif;background:#f7f0e6;color:#253633;padding:24px">
+                <div style="max-width:560px;margin:auto;background:#fffefd;border:1px solid #e8e1d7;border-radius:8px;padding:28px">
+                <h2 style="color:#326f65">Đặt lại mật khẩu RecruitHR</h2>
+                <p>Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.</p>
+                <p><a href="%s" style="display:inline-block;background:#326f65;color:#fff;padding:12px 18px;border-radius:5px;text-decoration:none">Đặt lại mật khẩu</a></p>
+                <p>Liên kết chỉ có hiệu lực trong 10 phút và chỉ sử dụng được một lần.</p>
+                <p>Nếu bạn không yêu cầu thao tác này, hãy bỏ qua email.</p>
+                </div></body></html>
+                """.formatted(escapeHtml(resetUrl));
+    }
+
     public String buildInterviewScheduledEmail(String candidateName, String jobTitle, String stageName,
             LocalDateTime scheduledAt, String interviewerName, String methodName) {
         String date = scheduledAt.format(DateTimeFormatter.ofPattern("dd/MM/yyyy '·' HH:mm"));
