@@ -1,18 +1,4 @@
--- SETUP HR: chạy toàn bộ file trên database mới trống.
--- Gồm schema, danh mục và dữ liệu mẫu; không cần chạy file schema/sample khác.
--- PostgreSQL tự sinh UUID. Mật khẩu 16 tài khoản mẫu: 123456789 (BCrypt).
--- Có 4 role; 10 tài khoản ứng viên được gán role Ứng viên.
--- acc_is_male: TRUE = nam, FALSE = nữ; acc_status mặc định ACTIVE.
--- Hồ sơ đang xét dùng SUBMITTED; không còn PENDING.
--- File không xóa dữ liệu đã có.
-
 BEGIN;
-
--- PostgreSQL schema following the revised HR CDM.
--- For an empty database; not a migration for existing tables.
--- app_expcted_sal preserves the spelling in the CDM.
--- acc_status defaults to ACTIVE and accepts ACTIVE/INACTIVE.
-
 
 CREATE TABLE role (
     role_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -76,7 +62,7 @@ CREATE TABLE job_description (
     dep_id UUID REFERENCES department(dep_id) NOT NULL,
     recruiter_id UUID REFERENCES account(acc_id) NOT NULL,
     dt_id UUID REFERENCES degree_type(dt_id),
-    CONSTRAINT chk_job_status CHECK (jd_status IN ('DRAFT', 'PUBLISHED'))
+    CONSTRAINT chk_job_status CHECK (jd_status IN ('DRAFT', 'PUBLISHED', 'HIDDEN'))
 );
 
 CREATE TABLE candidate (
