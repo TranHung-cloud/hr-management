@@ -145,7 +145,14 @@ public class JobDescriptionService {
     public void deleteJob(UUID jdId) {
         JobDescription jd = jobRepository.findById(jdId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
-        jobRepository.delete(jd);
+        if (jd.getJdStatus() == JobStatus.PUBLISHED) {
+            jd.setJdStatus(JobStatus.HIDDEN);
+            jobRepository.save(jd);
+        } else if (jd.getJdStatus() == JobStatus.HIDDEN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tin tuyển dụng đã ẩn không thể xóa.");
+        } else {
+            jobRepository.delete(jd);
+        }
     }
 
     private void applyPublishedUpdate(JobDescription jd, JobUpsertDTO dto) {

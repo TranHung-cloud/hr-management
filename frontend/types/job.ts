@@ -1,7 +1,7 @@
 import type { DepartmentView } from "./department";
 import type { Option } from "./api";
 
-export type JobStatus = "PUBLISHED" | "CLOSED" | "DRAFT";
+export type JobStatus = "PUBLISHED" | "HIDDEN" | "CLOSED" | "DRAFT";
 
 export interface JobView {
   jdId: string;

@@ -42,7 +42,17 @@ public class CareerService {
         if (salaryMin != null && salaryMin < 0 || salaryMax != null && salaryMax < 0
                 || salaryMin != null && salaryMax != null && salaryMin > salaryMax)
             throw bad("Khoảng lương không hợp lệ.");
-        Specification<JobDescription> spec = (r, q, b) -> b.equal(r.get("jdStatus"), JobStatus.PUBLISHED);
+        Specification<JobDescription> spec = (r, q, b) -> {
+            var accepted = q.subquery(Long.class);
+            var application = accepted.from(Application.class);
+            accepted.select(b.count(application));
+            accepted.where(
+                    b.equal(application.get("jobDescription").get("jdId"), r.get("jdId")),
+                    b.equal(application.get("appStatus"), ApplicationStatus.ACCEPTED));
+            return b.and(
+                    b.equal(r.get("jdStatus"), JobStatus.PUBLISHED),
+                    b.greaterThan(r.get("jdTarget"), accepted));
+        };
         if (departmentId != null)
             spec = spec.and((r, q, b) -> b.equal(r.get("department").get("depId"), departmentId));
         if (degreeId != null)
@@ -72,7 +82,12 @@ public class CareerService {
     }
 
     public Job detail(UUID id) {
-        return job(published(id));
+        JobDescription description = published(id);
+        long hiredCount = applications.countByJobDescription_JdIdAndAppStatus(id, ApplicationStatus.ACCEPTED);
+        if (hiredCount >= description.getJdTarget()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Tin tuyển dụng đã đủ chỉ tiêu.");
+        }
+        return job(description);
     }
 
     private JobDescription published(UUID id) {

@@ -105,6 +105,9 @@ export default function JobsPage() {
         </Badge>
       );
     }
+    if (status === "HIDDEN") {
+      return <Badge bgColor="#f3f4f6" color="#52525b">Đã ẩn</Badge>;
+    }
     return (
       <Badge bgColor="#f3e5d0" color="#8c5a2b">
         Bản nháp
@@ -157,7 +160,21 @@ export default function JobsPage() {
     }
   };
 
-  const handleDeleteRow = async (jdId: string, title: string) => {
+  const handleDeleteRow = async (jdId: string, title: string, status: JobStatus) => {
+    if (status === "PUBLISHED") {
+      if (!confirm(`Bạn có chắc muốn ẩn tin tuyển dụng "${title}"?`)) return;
+      try {
+        await deleteJob(jdId);
+        showToast(`Đã ẩn tin tuyển dụng "${title}".`);
+      } catch (err: unknown) {
+        showToast((err as Error).message || "Không thể ẩn tin tuyển dụng.");
+      }
+      return;
+    }
+    if (status === "HIDDEN") {
+      showToast("Tin tuyển dụng đã ẩn không thể xóa.");
+      return;
+    }
     if (!confirm(`Bạn có chắc muốn xóa tin tuyển dụng "${title}"?`)) {
       return;
     }
@@ -273,6 +290,7 @@ export default function JobsPage() {
                 <option value="">Trạng thái: Tất cả</option>
                 <option value="PUBLISHED">Đang tuyển</option>
                 <option value="DRAFT">Bản nháp</option>
+                <option value="HIDDEN">Đã ẩn</option>
               </select>
 
               <select
@@ -439,7 +457,7 @@ export default function JobsPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              handleDeleteRow(job.jdId, job.jdTitle)
+                              handleDeleteRow(job.jdId, job.jdTitle, job.jdStatus)
                             }
                             title="Xóa tin tuyển dụng"
                             className="p-1.5 rounded-md hover:text-red-700 hover:bg-red-50 transition-colors"
