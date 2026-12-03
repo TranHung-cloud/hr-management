@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, Download, FileText, Pencil, Upload, X } from "lucide-react";
+import { Check, Pencil, Upload, X } from "lucide-react";
 import { safeCandidateReturn } from "@/lib/auth-routing";
 import { CareerErrorState } from "@/components/careers/shared";
 import { useCareerQuery } from "@/hooks/use-career-query";
@@ -168,7 +168,7 @@ export default function ProfilePage() {
   }
 
   const p = profile.data;
-  const cvSrc = previewCvUrl || p.candCvPath;
+  const cvSrc = previewCvUrl || (p.candCvPath ? "/api/candidate/profile/cv" : null);
   return (
     <div className="career-container career-profile">
       <div className="career-page-intro">
@@ -234,31 +234,9 @@ export default function ProfilePage() {
             </dl>
           </section>
           <section className="career-block career-cv-panel">
-            <h2>CV</h2>
-            <div className="career-current-cv">
-              <FileText size={29} />
-              <span>
-                <strong>
-                  {p.candCvPath ? "CV đã tải lên" : "Chưa có CV đã tải lên"}
-                </strong>
-                <small>
-                  {p.candCvPath
-                    ? "Sẵn sàng dùng để ứng tuyển"
-                    : "Tải PDF để hoàn thiện hồ sơ ứng tuyển"}
-                </small>
-              </span>
-              {p.candCvPath && (
-                <a
-                  download="CV.pdf"
-                  href="/api/candidate/profile/cv"
-                  className="career-text-link"
-                >
-                  <Download size={16} />
-                  Tải CV
-                </a>
-              )}
-            </div>
-            <p className="career-muted">Muốn thay CV? Chọn “Sửa hồ sơ”.</p>
+            {cvSrc && (
+              <iframe className="career-cv-preview" src={cvSrc} title="CV" />
+            )}
           </section>
         </div>
       ) : (
